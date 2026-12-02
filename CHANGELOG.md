@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An mdp file with comments could be misread or crash the parser.** `;` was not
+  treated as a comment marker, so `dt = 0.002 ; 2 fs` read as the string
+  `0.002 ; 2 fs` and the ladder, anneal and deform stages failed converting it to a
+  number, with an error that named neither the file nor the comment. A comment
+  holding two `=` signs raised outright, and a commented-out `; key = value` entered
+  the parsed settings as a key. Comments, whole-line and inline, are now ignored
+  as grompp ignores them; a value that itself contains `=` keeps it. Files that
+  htpolynet rewrites lose their comments, as full-line comments already did. Found
+  by htpolynet-sweep.
+
+### Added
+
+- **LINCS warnings in an mdrun log are reported.** After every mdrun, including
+  one that fails, htpolynet counts the log's `LINCS WARNING` lines and logs a
+  warning with the count. A run whose constraints failed repeatedly but still
+  finished used to look clean.
+- **Each `plots post` ladder file says which direction it is.**
+  `ladder{k}-data.csv` gains a `direction` column (`heating` or `cooling`), and its
+  log line names it. The number `k` is the ladder's position in the config, so a
+  heating-only config writes its heating branch as `ladder0`.
+
 ## [2.18.1] - 2026-11-24
 
 ### Fixed

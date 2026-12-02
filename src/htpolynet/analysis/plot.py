@@ -778,8 +778,12 @@ def do_tg_plots(phases,projdirs,outfile='tg.png',save_data='data.csv',n_points=[
             ax[i].text(Tg,c[0]*Tg+c[1],f'   {Tg:.2f} K',verticalalignment='top')
             means[v]['glassy-line-Density']=c[0]*m['Temperature']+c[1]
             means[v]['rubbery-line-Density']=h[0]*m['Temperature']+h[1]
+        # ladder{v} numbers ladders by config position, so a heating-only config writes
+        # its heating branch as ladder0; the direction column says which it is
+        # (htpolynet-sweep, 2026-12-02)
+        means[v]['direction']='heating' if rate[i]>0 else 'cooling'
         means[v].to_csv(f'ladder{v}-{save_data}',index=False,header=True,sep=' ')
-        logger.info(f'ladder{v}-{save_data} created.')
+        logger.info(f'ladder{v}-{save_data} ({means[v]["direction"].iloc[0]}) created.')
     plt.savefig(outfile,bbox_inches='tight')
     plt.close(fig)
     # direction from the sign of the ladder's own deltaT, not its position in the

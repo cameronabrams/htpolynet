@@ -192,6 +192,31 @@ def report_grompp_warnings(out, err, mdp=''):
     return found
 
 
+def report_lincs_warnings(logfile):
+    """Warns when an mdrun log holds LINCS warnings; returns how many it holds.
+
+    A run that warns thousands of times can still finish and look successful, and
+    that degraded case is the one that quietly corrupts a density.  A fatal
+    ``Constraint error in algorithm Lincs`` already fails the run, but its earlier
+    warnings are counted here too, so the log says the constraints were failing
+    before the crash.
+
+    Args:
+        logfile (str): mdrun log file (``<deffnm>.log``); a missing file counts zero
+
+    Returns:
+        int: number of LINCS warnings in the log
+    """
+    if not os.path.exists(logfile):
+        return 0
+    with open(logfile, 'r', errors='replace') as f:
+        n = sum(1 for line in f if 'LINCS WARNING' in line)
+    if n:
+        logger.warning(f'{logfile}: {n} LINCS warning(s); the constraints did not hold '
+                       f'everywhere -- check the timestep and the temperature')
+    return n
+
+
 def grompp_and_mdrun(gro='',top='',out='',mdp='',boxSize=[],single_molecule=False,**kwargs):
     """Launcher for grompp and mdrun.
 
@@ -232,10 +257,11 @@ def grompp_and_mdrun(gro='',top='',out='',mdp='',boxSize=[],single_molecule=Fals
         if unusable:
             logger.debug(f'mdrun_options specifies gpu_id={mdrun_options["gpu_id"]} but ' + '; '.join(unusable) + '; ignoring gpu_id')
             mdrun_options = {k: v for k, v in mdrun_options.items() if k != 'gpu_id'}
-    if single_molecule:
-        run(f'{sw.mdrun_single_molecule} ' + opts(deffnm=out, **mdrun_options), quiet=quiet, ignore_codes=ignore_codes)
-    else:
-        run(f'{sw.mdrun} ' + opts(deffnm=out, **mdrun_options), quiet=quiet, ignore_codes=ignore_codes)
+    mdrun = sw.mdrun_single_molecule if single_molecule else sw.mdrun
+    try:
+        run(f'{mdrun} ' + opts(deffnm=out, **mdrun_options), quiet=quiet, ignore_codes=ignore_codes)
+    finally:
+        report_lincs_warnings(f'{out}.log')
     if os.path.exists(f'{out}.gro'):
         pass
         # logger.info(f'grompp_and_mdrun completed.  Check {gro}.gro.')
@@ -370,14 +396,16 @@ def mdp_to_dict(mdp_filename):
         lines=f.read().split('\n')
     all_dict={}
     for l in lines:
-        if len(l)>0:
-            if '=' in l:
-                k,v=l.split('=')
-                k=k.strip()
-                v=v.strip()
-                all_dict[k]=v
-            else:
-                logger.debug(f'line {l} in {mdp_filename} skipped')
+        # ';' starts a comment, whole-line or inline, as it does for grompp.  An inline
+        # comment used to stay in the value ('0.002 ; 2 fs'), so float(mdp_get(...,'dt'))
+        # failed, and a comment holding two '=' raised in the unpack (htpolynet-sweep,
+        # 2026-12-02)
+        s=l.split(';',1)[0].strip()
+        if '=' in s:
+            k,v=s.split('=',1)
+            all_dict[k.strip()]=v.strip()
+        elif s:
+            logger.debug(f'line {l} in {mdp_filename} skipped')
     return all_dict
 
 def mdp_get(mdp_filename,key):

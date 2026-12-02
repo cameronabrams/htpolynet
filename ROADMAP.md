@@ -1869,6 +1869,39 @@ Coverage as of the last measurement: **38.8%** overall.
   someone does one, the practical answer is to retry, or to cap example 2's
   ladder lower. Tutorial 2 runs to 850 K because its heating fit needed that top,
   and that is the band where it fails.
+  **The timestep is the leading candidate** (htpolynet-sweep, Tg campaign, reported
+  2026-12-02, not reproduced here): with `constraints = h-bonds` at `dt = 0.002`,
+  H-C-H bending stops being resolved above about 860 K, and `dt = 0.001` gave 10 of
+  10 clean ladders to 1000 K. If that holds on example 2's 765-785 K band, the fix is
+  a halved `dt` for ladders whose top passes some threshold, at twice the cost of
+  the hot rungs. Their findings file is
+  `~/devtests/htpolynet/bccsweep-20261116/analysis/TGFIT-FINDINGS.md`.
+
+- **A heating ladder's pair-list buffer is sized for its coldest rung.**
+  `PostSimLadder.build_mdp` (`analysis/postsim.py`) sets `ref_t` to the ladder's
+  first temperature, which is `Tlo` for heating, and grompp sizes the Verlet buffer
+  from `ref_t` under `verlet-buffer-tolerance`, so a 100-800 K heating ladder's
+  buffer is sized for 100 K. Cooling ladders start at `Thi` and are conservative.
+  Not shown to cause any failure: htpolynet-sweep first suspected it for the
+  heating-branch crashes and then traced those to the timestep (entry above).
+  Whether grompp consults the annealing schedule for the buffer in the GROMACS
+  versions we support has not been checked; if it does not, setting `ref_t` to
+  `max(Tlo, Thi)` while `gen-temp` stays at the starting temperature is the fix.
+
+- **LINCS warnings are reported, not fatal.** `grompp_and_mdrun` now
+  counts `LINCS WARNING` lines in the mdrun log and logs a warning, so a run that
+  warned thousands of times and still finished no longer looks clean. It does not
+  fail the stage. Whether some count should, or should trigger the retry path,
+  needs a threshold from data: htpolynet-sweep fails a cell on any warning, which
+  may be too strict for the cure's hot, freshly-bonded stages.
+
+- **`plots post` names its ladder files by config position.** `ladder{k}-data.csv`
+  is the k-th ladder in the config, so a heating-only config writes heating as
+  `ladder0`. Each file now carries a `direction` column and the log line
+  names it. Naming the files `ladder-heating-data.csv` / `ladder-cooling-data.csv`
+  would make the inversion impossible rather than detectable, but htpolynet-sweep
+  and the manuscript scripts read `ladder0`/`ladder1` today; rename together with
+  them, or keep both names for a release.
 
 - **grompp warns 8 times per example 2 build about two transposed hydrogens.**
   Surfaced by 2.15.0 relaying grompp's warnings (htpolynet-sweep, v2.15.0

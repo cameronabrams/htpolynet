@@ -298,6 +298,27 @@ class TestDoTgPlots(unittest.TestCase):
         self.assertIsNone(result['heating'])
         self.assertIn('skipping it', '\n'.join(logs.output))
 
+    def test_each_ladder_csv_names_its_direction(self):
+        """htpolynet-sweep, 2026-12-02: a heating-only config wrote its heating branch as
+        ladder0, which downstream analysis read as cooling."""
+        h = {'ladder': dict(LADDER, subdir='heat')}
+        c = {'ladder': dict(LADDER, subdir='cool', deltaT=-LADDER['deltaT'])}
+        for phases, expected in (([h], ['heating']), ([c, h], ['cooling', 'heating'])):
+            with tempfile.TemporaryDirectory() as d:
+                write_ladder(d, 'heat', kinked(TEMPS))
+                write_ladder(d, 'cool', kinked(TEMPS, Tg=440.0))
+                cwd = os.getcwd()
+                os.chdir(d)
+                try:
+                    with self.assertLogs('htpolynet.analysis.plot', level='INFO') as logs:
+                        do_tg_plots(phases, [d])
+                    got = [set(pd.read_csv(f'ladder{k}-data.csv', sep=' ')['direction'])
+                           for k in range(len(expected))]
+                finally:
+                    os.chdir(cwd)
+            self.assertEqual(got, [{e} for e in expected])
+            self.assertIn(f'ladder0-data.csv ({expected[0]}) created', '\n'.join(logs.output))
+
     def test_heating_and_cooling_far_apart_is_flagged(self):
         result, log = self.run_tg(kinked(TEMPS, Tg=422.0), kinked(TEMPS, Tg=478.0))
         self.assertIn('differ by 56 K', log)
