@@ -422,7 +422,7 @@ def gromacs_distance(idf,gro,new_column_name='r',pfx='tmp',force_recalculate=Fal
         gro (str): name of gromacs input file for 'gmx distance' to use
         new_column_name (str): name of column in idf where distances are stored, defaults to 'r'
         pfx (str): basename for the scratch .ndx, .in and .xvg files, defaults to 'tmp'; replaced by a per-packet prefix when called in parallel
-        force_recalculate (bool): flag to force calculation of distances even if an 'r' column exists in idf, defaults to False
+        force_recalculate (bool): flag to force calculation of distances even if idf already has a new_column_name column, defaults to False
         keep_files (bool): unused; the scratch files are always removed, defaults to False
 
     Returns:
@@ -433,7 +433,7 @@ def gromacs_distance(idf,gro,new_column_name='r',pfx='tmp',force_recalculate=Fal
         pfx=_fnames[i]
         logger.debug(f'packet {i} using fname {pfx}; dataframe size {idf.shape[0]}')
     npair=idf.shape[0]
-    if npair==0 or ('r' in idf and not force_recalculate):
+    if npair==0 or (new_column_name in idf and not force_recalculate):
         return idf
     # create the index file
     with open(f'{pfx}.ndx','w') as f:

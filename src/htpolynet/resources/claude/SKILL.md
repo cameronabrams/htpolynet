@@ -143,6 +143,13 @@ htpolynet plots post --cfg postsim.yaml --proj proj-0   # E and Tg; needs the po
 htpolynet analyze -cfg analyze.yaml -proj proj-0
 ```
 
+Read `proj-0/systems/final-results/summary.yaml` first: atoms, molecules, the
+largest molecule's share, density, and the cure's conversion against its target,
+with `reached_target: false` and the reason when it fell short. A short cure
+still exits 0, so check this rather than the exit status. `plots post` writes
+the Tg values to `tg.csv` (one row per ladder, with a `quotable` column). Each
+`proj-N` holds its own copy of the run's config and diagnostic log.
+
 **The postcure NPT plateau is not an equilibrated density.** It is an
 under-relaxed structure, and on the cyanate-ester example as it shipped before
 2.15.0 (the pre-formed-triazine stand-in) it sat about 2.3% below what the same system gives after a melt and slow re-cool.

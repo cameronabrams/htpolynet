@@ -2191,35 +2191,19 @@ before.  The cheap ones are marked; the "build" items share one design and
 should be done together.
 
 - **A short cure still exits 0.**  Since 2.19.x it warns with the conversion
-  reached, the target, and which limit stopped it (`CureController.shortfall`).
-  Whether that should also be a nonzero exit, or a flag in a results file, is a
-  decision: sweeps and SLURM arrays only see the exit status.  Small.
+  reached, the target, and which limit stopped it (`CureController.shortfall`),
+  and `summary.yaml` records `reached_target: false` with the reason.  Whether it
+  should also be a nonzero exit is a decision: sweeps and SLURM arrays only see
+  the exit status.  Small.
 
-- **No machine-readable result for a finished build.**  `save_data` writes
-  gro/top/tpx/grx, `seed.txt` and the viz files; the final bond conversion,
-  density, atom count, box, net charge and unreacted-monomer counts exist only in
-  the log.  A `final-results/summary.yaml` written beside them would answer "what
-  did I get?" without parsing a log, and is the natural place for the build
-  manifest (versions, config hash, seed) proposed under "Nothing durable records
-  that a build reused parameterizations".  Small to medium.
-
-- **The config and the diagnostic log are not kept with the project.**  `-diag`
-  defaults to `htpolynet_runtime_diagnostics.log` in the base directory, and
-  nothing copies the config into `proj-N`.  So a log is not tied to its project,
-  two concurrent runs in one base directory write the same log (the user guide
-  calls replicates "just repeated invocations"), and `-proj next` has a
-  check-then-create race between them.  Writing the log into `proj-N` and copying
-  the config there fixes the first two; `os.mkdir` without the pre-check (retry on
-  FileExistsError) fixes the race.  Small.
-
-- **`postsim`, `analyze` and `plots` write no log file, and Tg reaches only the
-  console.**  Each calls `setup_logging` without `diag`, although `--loglevel`
-  says it sets the diagnostic file's level.  `plots post` writes the ladder CSVs
-  and `E-fits.csv` but no file holding the Tg values (crossing, per-build mean and
-  s.d.).  A `tg.csv` and a log per subcommand.  Small.
-
-- **`htpolynet --version` fails** ("the following arguments are required");
-  only `info` and the banner show the version.  Small.
+- **The build summary has no build manifest.**  `final-results/summary.yaml`
+  (2.19.x) records the version, config name and seed, but not the config's
+  hash, the GROMACS/AmberTools versions, or which parameterizations were reused
+  from a library; that is the manifest proposed under "Nothing durable records
+  that a build reused parameterizations", and the summary is where it belongs.
+  It also has no unreacted-monomer count: telling a leftover monomer from a
+  small oligomer needs each monomer's atom count matched to the molecules, not
+  just the molecule sizes it records now.  Small.
 
 - **`postsim` and `analyze` configs are not validated.**  An unknown key is now a
   warning (2.19.x) instead of an INFO line, but the default still runs.  They
@@ -2243,11 +2227,12 @@ should be done together.
   prmtop/inpcrd, CHARMM PSF and PDB/mmCIF from `final.top`/`final.gro` are nearly
   free; LAMMPS data files are more work.  Small (ParmEd formats) to medium.
 
-- **The Tg ladder's two slopes are computed and discarded.**  `compute_tg` fits
-  glassy and rubbery lines; their slopes give the volumetric thermal expansion
-  coefficient above and below Tg, which `plots post` could report beside Tg.  The
-  deform stage traces only Box-X and Pres-XX, so no Poisson ratio; there is no
-  bulk modulus.  Small (CTE) to medium.
+- **No thermal expansion coefficient from the Tg ladder.**  `tg.csv` (2.19.x)
+  records the glassy and rubbery slopes of density against temperature, which
+  give the volumetric CTE above and below Tg (alpha = -(1/rho) d rho/dT, at a
+  stated temperature), but `plots post` does not report one.  The deform stage
+  traces only Box-X and Pres-XX, so no Poisson ratio; there is no bulk modulus.
+  Small (CTE) to medium.
 
 - **`postsim` cannot resume.**  Every stage reruns from its inputs, with no
   `-cpi`; a walltime kill partway through a 141-rung ladder loses all of it,

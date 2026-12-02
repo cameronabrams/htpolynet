@@ -403,12 +403,19 @@ class ProjectFileSystem:
                 lastprojdir = f'{prefix}{i}'
                 logger.debug(f'{lastprojdir} exists')
                 i += 1
-            assert not os.path.exists(f'{prefix}{i}')
             if not reProject or lastprojdir == '':
-                currentprojdir = f'{prefix}0' if lastprojdir == '' else f'{prefix}{i}'
+                # mkdir is the claim: two runs started together in one base
+                # directory both see the same first free number, and only one
+                # of them can create it; the other moves on to the next
+                while True:
+                    currentprojdir = f'{prefix}{i}'
+                    try:
+                        os.mkdir(currentprojdir)
+                        break
+                    except FileExistsError:
+                        i += 1
                 self.projPath = os.path.join(self.rootPath, currentprojdir)
                 logger.info(f'New project in {self.projPath}')
-                os.mkdir(currentprojdir)
             else:
                 self.projPath = os.path.join(self.rootPath, lastprojdir)
                 logger.info(f'Restarting project in {self.projPath} (latest project)')

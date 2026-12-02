@@ -97,6 +97,7 @@ def postsim_density_evolution(proj_dir,append_dirname=False):
 
     Args:
         proj_dir (str): name of complete project directory
+        append_dirname (bool): append '-<proj_dir>' to every column name, defaults to False
 
     Returns:
         pandas.DataFrame: the dataframe
@@ -113,7 +114,7 @@ def postsim_density_evolution(proj_dir,append_dirname=False):
         lt=t['time(ps)'].to_list()[-1]
         df=pd.concat((df,t))
     if append_dirname:
-        df.rename(columns={x:f'{x}-{proj_dir}' for x in df.columns})
+        df=df.rename(columns={x:f'{x}-{proj_dir}' for x in df.columns})
     return df
 
 def density_evolution(proj_dir):

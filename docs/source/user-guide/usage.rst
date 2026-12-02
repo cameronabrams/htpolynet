@@ -1,7 +1,7 @@
 Usage
 -----
 
-Installation of the ``htpolynet`` package gives access to the ``htpolynet`` command.  Invoking ``htpolynet --help`` shows basic usage of the command.  Normal usage requires issuing a *subcommand*.
+Installation of the ``htpolynet`` package gives access to the ``htpolynet`` command.  Invoking ``htpolynet --help`` shows basic usage of the command, and ``htpolynet --version`` prints the installed version.  Normal usage requires issuing a *subcommand*.
 
 .. code-block:: console
 
@@ -169,7 +169,8 @@ The subdirectories of a project directory upon its creation are as follows.
 
 These will be explained more fully in the tutorials.
 
-* ``-diag`` names the diagnostic output file, and ``--loglevel`` specifies the logging level it uses.  The default level is ``debug`` (i.e., the most informative).
+* ``-diag`` names the diagnostic output file, and ``--loglevel`` specifies the logging level it uses.  The default level is ``debug`` (i.e., the most informative).  The log is written where ``-diag`` says and, complete from its first line, into the project directory too, beside a copy of the configuration file; so each project keeps the log and config that made it, even when several builds share a base directory.  A restart backs up the project's earlier log and, if the configuration changed, its earlier config, as ``#1#<name>``.
+* At the end of a build, ``systems/final-results/summary.yaml`` records what it produced: atom and molecule counts, the largest molecule's share of the atoms, net charge, box and density, the cure's bonds and conversion against its target (with the reason, if it fell short), and the version, config and seed that made it.
 * ``-restart`` resumes the latest project directory from a previously-written
   checkpoint.
 
@@ -303,7 +304,8 @@ If invoked inside of a base directory containing one or more project directories
   usage: htpolynet plots [-h] [--diags DIAGS [DIAGS ...]] [--proj PROJ [PROJ ...]]
                          [--cfg CFG [CFG ...]] [--buildplot {t,g,n,c} [{t,g,n,c} ...]]
                          [--traces {t,d,p} [{t,d,p} ...]] [--n_points N_POINTS N_POINTS]
-                         [--plotfile PLOTFILE] [--no-banner] [--loglevel LOGLEVEL]
+                         [--plotfile PLOTFILE] [--no-banner] [--logfile LOGFILE]
+                         [--loglevel LOGLEVEL]
                          {diag,build,post}
 
   positional arguments:
@@ -325,9 +327,10 @@ If invoked inside of a base directory containing one or more project directories
                           number of [cold-side,hot-side] data points for Tg line fits
     --plotfile PLOTFILE   name of output plot file
     --no-banner           suppress the startup banner
+    --logfile LOGFILE     diagnostic log file (default: htpolynet_plots_diagnostics.log)
     --loglevel LOGLEVEL   log level for the diagnostic file (debug|info)
 
-The ``plots`` subcommand manages plot generation from data from any of three sources: diagnostics, build, or post-build MD simulations.  (Post-build MD simulations are described below for the ``htpolynet postsim`` subcommand.)  We demonstrate examples of all three types in the tutorials.
+The ``plots`` subcommand manages plot generation from data from any of three sources: diagnostics, build, or post-build MD simulations.  Like ``postsim`` and ``analyze``, it writes a diagnostic log in the directory it runs in (``htpolynet_<subcommand>_diagnostics.log`` by default).  (Post-build MD simulations are described below for the ``htpolynet postsim`` subcommand.)  We demonstrate examples of all three types in the tutorials.
 
 .. _htpolynet_fetch_example:
 
@@ -391,7 +394,7 @@ The purpose of the ``postsim`` subcommand is to control the execution of several
 
   $ htpolynet postsim -h
   usage: htpolynet postsim [-h] [-proj PROJ [PROJ ...]] [-lib LIB] [-ocfg OCFG] [-cfg CFG]
-                           [--no-banner] [--loglevel LOGLEVEL]
+                           [--no-banner] [-diag DIAG] [--loglevel LOGLEVEL]
 
   options:
     -h, --help            show this help message and exit
@@ -403,6 +406,7 @@ The purpose of the ``postsim`` subcommand is to control the execution of several
     -ocfg OCFG            original htpolynet config file used to generate project(s)
     -cfg CFG              config file specifying the operations to perform
     --no-banner           suppress the startup banner
+    -diag DIAG            diagnostic log file (default: htpolynet_<subcommand>_diagnostics.log)
     --loglevel LOGLEVEL   log level for the diagnostic file (debug|info)
 
 The simulations are controlled by the YAML-format config file, which is _distinct_ from the cfg file used to generate the project(s).  The types of post-build MD simulations available are annealing, equilibration, temperature-ladder, uniaxial deformation, and simple shear.  Demonstrations of how the ladder and deformation simulations are used to compute the glass-transition temperature and Young's modulus are detailed in the tutorials.
@@ -410,6 +414,8 @@ The simulations are controlled by the YAML-format config file, which is _distinc
 ``htpolynet plots post`` reports a ladder's *T*:sub:`g` as the crossing of two straight lines, one fitted to the coldest rungs and one to the hottest (``--n-points`` sets how many of each).  It gives the crossing of the curve averaged over builds and, with more than one build, the mean and standard deviation of each build's own crossing, and the range the crossing covers over a grid of fit windows; when that range leaves the ladder, the lines are nearly parallel and no *T*:sub:`g` can be read.  It also logs a whole-curve hyperbola fit, labeled as a diagnostic: that fit's *T*:sub:`g` depends on whether density, its logarithm or the specific volume is fitted and drifts with the ladder's top, so it is not the number to quote.
 
 Each ladder's averaged curve and fitted lines go to ``ladder<k>-data.csv``, where ``<k>`` is the ladder's position among the config's ladders, not its direction: a config with only a heating ladder writes it as ``ladder0-data.csv``.  The file's ``direction`` column (``heating`` or ``cooling``), and the log line announcing it, say which it is; read that rather than assuming ``ladder0`` is cooling.
+
+The *T*:sub:`g` values themselves go to ``tg.csv``, one row per ladder: its position and direction, the rate, the crossing of the averaged curve, the per-build mean and standard deviation and the number of builds, the range over fit windows, whether the *T*:sub:`g` can be quoted, the ladder's temperature span, and the slopes of the glassy and rubbery lines (density against temperature, kg m\ :sup:`-3` K\ :sup:`-1`).  An empty cell means the value could not be computed.
 
 A ``deform`` stage stretches the box along ``direction`` (``x``, ``y`` or ``z``) at the strain rate ``edot`` (ps\ :sup:`-1`) for ``ps`` picoseconds, holding the other two directions at ``P``, so the pull reaches a strain of ``edot`` × ``ps``.  ``htpolynet plots post`` fits Young's modulus *E* to every ``deform`` stage in the config.  Three settings control how well that number is known:
 
@@ -455,7 +461,7 @@ The ``analyze`` subcommand provides a shortcut interfaces to selected ``gmx``-st
 
   $ htpolynet analyze -h
   usage: htpolynet analyze [-h] [-proj PROJ [PROJ ...]] [-lib LIB] [-ocfg OCFG] [-cfg CFG]
-                           [--no-banner] [--loglevel LOGLEVEL]
+                           [--no-banner] [-diag DIAG] [--loglevel LOGLEVEL]
 
   options:
     -h, --help            show this help message and exit
@@ -467,6 +473,7 @@ The ``analyze`` subcommand provides a shortcut interfaces to selected ``gmx``-st
     -ocfg OCFG            original htpolynet config file used to generate project(s)
     -cfg CFG              config file specifying the operations to perform
     --no-banner           suppress the startup banner
+    -diag DIAG            diagnostic log file (default: htpolynet_<subcommand>_diagnostics.log)
     --loglevel LOGLEVEL   log level for the diagnostic file (debug|info)
 
 The arguments of ``analyze`` are similar to those of ``postsim``, except the configuration file specifies the analysis to perform, and the ``-proj`` specifies which project directories to perform the analysis in.  We demonstrate using ``htpolynet analyze`` in the tutorials.

@@ -14,6 +14,7 @@ import yaml
 from importlib.resources import files as pkg_files
 from pathlib import Path
 
+from . import HTPOLYNET_VERSION
 from .analysis.analyze import analyze
 from .analysis.plot import plots
 from .analysis.postsim import postsim
@@ -23,7 +24,7 @@ from .external import software
 from .external.slurm import generate_script, _normalize_keys
 from .utils.banner import banner_message
 from .utils.inputcheck import input_check
-from .utils.logsetup import setup_logging
+from .utils.logsetup import attach_project_log, keep_copy, setup_logging
 from .utils.stringthings import my_logger
 from .analysis.piercings import piercings
 from .analysis.ringcontacts import ring_contacts
@@ -63,7 +64,7 @@ def run(args: ap.Namespace):
     Args:
         args (argparse.Namespace): parsed arguments
     """
-    setup_logging(args.loglevel, diag=args.diag, no_banner=args.no_banner)
+    setup_logging(args.loglevel, diag=args.diag, no_banner=args.no_banner, hold_for_project=True)
     my_logger('htpolynet runtime begins', logger.info)
     if args.restart:
         logger.warning(
@@ -83,6 +84,12 @@ def run(args: ap.Namespace):
     software.sw_setup()
     my_logger(software.to_string(), logger.info)
     pfs.pfs_setup(root=os.getcwd(), topdirs=pfs.Dirs.run_topdirs, verbose=True, projdir=args.proj, reProject=args.restart, userlibrary=userlib)
+    # the project keeps its own log and config, so neither is lost or mixed up
+    # when several builds share a base directory
+    projlog = attach_project_log(os.path.join(pfs.proj(), os.path.basename(args.diag or 'htpolynet_runtime_diagnostics.log')))
+    if projlog:
+        logger.info(f'Diagnostic log: {projlog.baseFilename}')
+    keep_copy(os.path.join(pfs.root(), args.config), pfs.proj())
     a = Runtime(cfgfile=args.config, restart=args.restart, seed=args.seed)
     if args.param_only:
         a.generate_molecules(force_checkin=args.force_checkin, force_parameterization=args.force_parameterization)
@@ -278,6 +285,7 @@ def _add_analysis_args(p):
     p.add_argument('-ocfg',type=str,default='',help='original htpolynet config file used to generate project(s)')
     p.add_argument('-cfg',type=str,default='',help='config file specifying the operations to perform')
     p.add_argument('--no-banner',default=False,action='store_true',help='suppress the startup banner')
+    p.add_argument('-diag',type=str,default=None,help='diagnostic log file (default: htpolynet_<subcommand>_diagnostics.log)')
     p.add_argument('--loglevel',type=str,default='info',help='log level for the diagnostic file (debug|info)')
 
 def _build_parser():
@@ -306,6 +314,7 @@ def _build_parser():
     ]
 
     parser = ap.ArgumentParser(description=textwrap.dedent(banner_message),formatter_class=ap.RawDescriptionHelpFormatter)
+    parser.add_argument('--version', action='version', version=f'htpolynet {HTPOLYNET_VERSION}')
     subparsers = parser.add_subparsers()
     subparsers.required = True
     cp = {}
@@ -325,6 +334,7 @@ def _build_parser():
     cp['plots'].add_argument('--n_points', type=int, nargs=2, default=[10, 20], help='number of [cold-side,hot-side] data points for Tg line fits')
     cp['plots'].add_argument('--plotfile', type=str, default='', help='name of output plot file')
     cp['plots'].add_argument('--no-banner', default=False, action='store_true', help='suppress the startup banner')
+    cp['plots'].add_argument('--logfile', type=str, default='htpolynet_plots_diagnostics.log', help='diagnostic log file (default: %(default)s)')
     cp['plots'].add_argument('--loglevel', type=str, default='info', help='log level for the diagnostic file (debug|info)')
 
     cp['fetch-example'].add_argument('n', type=str, choices=example_ids+['all'], help='example to fetch: '+', '.join(example_names))

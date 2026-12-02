@@ -602,7 +602,7 @@ def plots(args):
     Args:
         args (argparse.Namespace): command-line arguments
     """
-    setup_logging(args.loglevel, no_banner=args.no_banner)
+    setup_logging(args.loglevel, diag=getattr(args,'logfile',None) or 'htpolynet_plots_diagnostics.log', no_banner=args.no_banner)
 
     if args.source=='build':
         build_plots(args)
@@ -653,6 +653,43 @@ def build_plots(args):
             am.to_csv(os.path.join(p, 'dist_bw_xlinks.csv'), sep=' ', index=False, header=True)
             logger.info(f'{os.path.join(p, "dist_bw_xlinks.csv")} created.')
 
+def _write_tg_csv(filename,ladder_ids,labels,rate,Tgs,per_build,spread,span,lines,unquotable):
+    """Writes one row per ladder: its Tg, the between-build spread, and the two fitted lines.
+
+    A Tg of -1 from :func:`compute_tg` (no crossing) is written as empty, as is any
+    value that was not computed.  ``quotable`` is False when some fit window puts the
+    crossing outside the ladder, the case the log warns about.
+
+    Args:
+        filename (str): the csv to write
+        ladder_ids (list): each ladder's position in the config, as in ladder{v}-data.csv
+        labels (list): 'heating' or 'cooling' per ladder
+        rate (list): heating or cooling rate per ladder, K/ps
+        Tgs (list): two-line crossing Tg of the mean curve per ladder, K (-1 if none)
+        per_build (list): dicts with 'mean', 'sd' and 'n' of the per-build crossings
+        spread (list): (lo, hi) Tg over fit windows, or None, per ladder
+        span (list): (lo, hi) temperature range of each ladder, K
+        lines (list): (glassy, rubbery) [slope, intercept] pairs of density vs T, or (None, None)
+        unquotable (list): labels of the ladders whose Tg cannot be quoted
+    """
+    def num(x):
+        return None if x is None or (isinstance(x,float) and np.isnan(x)) else x
+    rows=[]
+    for v,label,r,Tg,b,w,sp,(c,h) in zip(ladder_ids,labels,rate,Tgs,per_build,spread,span,lines):
+        rows.append({
+            'ladder':v,'direction':label,'rate_K_per_ps':r,
+            'Tg_K':None if Tg==-1 else Tg,
+            'Tg_per_build_mean_K':num(b.get('mean')),'Tg_per_build_sd_K':num(b.get('sd')),
+            'n_builds':b.get('n'),
+            'Tg_window_lo_K':None if w is None else w[0],'Tg_window_hi_K':None if w is None else w[1],
+            'quotable':label not in unquotable,
+            'T_lo_K':sp[0],'T_hi_K':sp[1],
+            'glassy_slope_kg_m3_K':None if c is None else c[0],
+            'rubbery_slope_kg_m3_K':None if h is None else h[0],
+        })
+    pd.DataFrame(rows).to_csv(filename,index=False)
+    logger.info(f'{filename} created.')
+
 def do_tg_plots(phases,projdirs,outfile='tg.png',save_data='data.csv',n_points=[10,20]):
     """Tg from each ladder's density curve, by the two-line crossing.
 
@@ -672,6 +709,8 @@ def do_tg_plots(phases,projdirs,outfile='tg.png',save_data='data.csv',n_points=[
     span=[]
     whole=[]
     per_build=[]
+    lines=[]
+    ladder_ids=[]
     for i,phase in enumerate(phases):
         p=phase['ladder']
         # a ladder that crashed leaves no ladder.csv; it must not take the finished
@@ -746,6 +785,8 @@ def do_tg_plots(phases,projdirs,outfile='tg.png',save_data='data.csv',n_points=[
             ax[i].errorbar(m['Temperature'],m['Density'],std['Density'])
         Tg,c,h=compute_tg(m['Temperature'],m['Density'],n_points=n_points)
         Tgs.append(Tg)
+        lines.append((c,h) if Tg!=-1 else (None,None))
+        ladder_ids.append(v)
         spread.append(tg_window_range(m['Temperature'].values,m['Density'].values))
         curves=[(r['Temperature'].values,r['Density'].values) for r in res[v]]
         per_build.append(_crossing_per_build(curves,n_points))
@@ -838,6 +879,7 @@ def do_tg_plots(phases,projdirs,outfile='tg.png',save_data='data.csv',n_points=[
     first={}
     for i,label in enumerate(labels):
         first.setdefault(label,i)
+    _write_tg_csv(os.path.splitext(outfile)[0]+'.csv',ladder_ids,labels,rate,Tgs,per_build,spread,span,lines,unquotable)
     hTg=Tgs[first['heating']] if 'heating' in first else None
     cTg=Tgs[first['cooling']] if 'cooling' in first else None
     if hTg is not None and cTg is not None and abs(hTg-cTg)>50.0:

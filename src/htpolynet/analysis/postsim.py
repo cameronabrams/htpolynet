@@ -675,7 +675,7 @@ def postsim(args):
     Args:
         args (argparse.Namespace): command-line arguments
     """
-    setup_logging(args.loglevel, no_banner=args.no_banner)
+    setup_logging(args.loglevel, diag=getattr(args,'diag',None) or 'htpolynet_postsim_diagnostics.log', no_banner=args.no_banner)
     ess='y' if len(args.proj)==1 else 'ies'
     ogromacs={}
     if args.ocfg:

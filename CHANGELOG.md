@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Two `htpolynet run` invocations started together in one base directory could
+  both claim the same `proj-N`; the directory is now claimed by creating it, and
+  the loser takes the next number.
+- `gromacs_distance` decided whether distances were already present by looking
+  for a column named `r`, not the `new_column_name` it writes.
+- `postsim_density_evolution(append_dirname=True)` discarded its renamed columns.
+- The topology type-consistency check compared the type and function it was
+  asked about but reported and selected from `dihedraltypes` function 4
+  whatever it was given, and failed on a molecule lacking the section.
+- A `-diag` path with a directory in it could not be backed up on a rerun: the
+  backup name was `#1#` prepended to the whole path.
 - **`densification.initial_boxsize` could not be used.**  The schema filled in
   `initial_density: 200` whenever it was absent, so every config that gave only a
   box size failed "Cannot specify both".  Neither key has a default now; with
@@ -85,6 +96,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `systems/final-results/summary.yaml` at the end of every build: atom and
+  molecule counts, the largest molecule's share of the atoms, net charge, box,
+  density, the cure's bonds and conversion against its target (with the reason
+  when it fell short), the ring cure's rings and conversion, and the version,
+  config and seed that made it.  A short cure still exits 0; this is where to
+  check.
+- Each project directory keeps its own copy of the run's config and of its
+  diagnostic log, complete from the first line, so builds sharing a base
+  directory no longer share one log.  The log named by `-diag` is still written
+  as before.  On a restart the earlier log, and a changed config, are kept as
+  `#1#<name>`.
+- `postsim` and `analyze` take `-diag`, and `plots` takes `--logfile`, and all
+  three now write a diagnostic log (`htpolynet_<subcommand>_diagnostics.log`
+  by default); before, they logged only to the console although `--loglevel`
+  claimed to set a file's level.
+- `plots post` writes `tg.csv`, one row per ladder: direction, rate, the Tg of
+  the averaged curve, the per-build mean, s.d. and count, the range over fit
+  windows, whether it can be quoted, the ladder's span, and the glassy and
+  rubbery slopes of density against temperature.  Tg used to reach only the log.
+- `htpolynet --version`.
 - Class and method docstrings for `BondTemplate`, `ReactionBond`, `Molecule`,
   `CureState`, `CureController`, `Reaction`, `Chain` and `ChainManager`, whose API
   pages were empty, and for about 25 undocumented public methods;

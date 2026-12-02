@@ -319,6 +319,36 @@ class TestDoTgPlots(unittest.TestCase):
             self.assertEqual(got, [{e} for e in expected])
             self.assertIn(f'ladder0-data.csv ({expected[0]}) created', '\n'.join(logs.output))
 
+    def test_tg_csv_holds_one_row_per_ladder(self):
+        """Tg used to reach only the console; tg.csv keeps it beside the ladder csvs."""
+        h = {'ladder': dict(LADDER, subdir='heat')}
+        c = {'ladder': dict(LADDER, subdir='cool', deltaT=-LADDER['deltaT'])}
+        bad = kinked(TEMPS, glassy=-0.30, rubbery=-0.30, noise=0.5, seed=0)
+        with tempfile.TemporaryDirectory() as d:
+            write_ladder(d, 'heat', bad)
+            write_ladder(d, 'cool', kinked(TEMPS, Tg=440.0, glassy=-0.2, rubbery=-0.35))
+            cwd = os.getcwd()
+            os.chdir(d)
+            try:
+                with self.assertLogs('htpolynet.analysis.plot', level='INFO') as logs:
+                    do_tg_plots([c, h], [d])
+                tg = pd.read_csv('tg.csv')
+            finally:
+                os.chdir(cwd)
+        self.assertIn('tg.csv created', '\n'.join(logs.output))
+        self.assertEqual(list(tg['ladder']), [0, 1])
+        self.assertEqual(list(tg['direction']), ['cooling', 'heating'])
+        cool = tg.iloc[0]
+        self.assertAlmostEqual(cool['Tg_K'], 440.0, delta=1.0)
+        self.assertAlmostEqual(cool['rate_K_per_ps'], -5.0 / 11.0)
+        self.assertAlmostEqual(cool['glassy_slope_kg_m3_K'], -0.20, delta=0.01)
+        self.assertAlmostEqual(cool['rubbery_slope_kg_m3_K'], -0.35, delta=0.01)
+        self.assertAlmostEqual(cool['T_lo_K'], 300.0, delta=1.0)
+        self.assertAlmostEqual(cool['T_hi_K'], 600.0, delta=1.0)
+        self.assertEqual(cool['n_builds'], 1)
+        self.assertTrue(np.isnan(cool['Tg_per_build_sd_K']))   # one build has no s.d.
+        self.assertEqual(list(tg['quotable']), [True, False])
+
     def test_heating_and_cooling_far_apart_is_flagged(self):
         result, log = self.run_tg(kinked(TEMPS, Tg=422.0), kinked(TEMPS, Tg=478.0))
         self.assertIn('differ by 56 K', log)

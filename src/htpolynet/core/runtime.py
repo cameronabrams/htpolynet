@@ -782,6 +782,7 @@ class Runtime:
         pfs.go_proj()
         self._report_molecule_charges('after ring cure')
         self._report_overlong_bonds('after ring cure')
+        self._ring_state = (rc.state, rc.dicts['desired_conversion'])
         my_logger(f'Ring cure ends: {rc.state.rings} ring(s), conversion '
                   f'{rc.state.conversion:.3f}', logger.info)
         return {c: os.path.basename(x) for c, x in TC.files.items() if c != 'mol2'}
@@ -917,6 +918,107 @@ class Runtime:
         with open(filename,'w') as f:
             f.write(f'{seeding.seed()}\n# {seeding.source()}; see htpolynet.core.seeding\n')
 
+    SUMMARY_FILE='summary.yaml'
+
+    def _cure_summary(self):
+        """The pairwise cure's outcome, or None if the build has no pairwise cure.
+
+        Read from the cure controller, or from ``cure_state.yaml`` when a restart
+        skipped the cure and the controller was never loaded.
+        """
+        cc=getattr(self,'cc',None)
+        if cc is None:
+            return None
+        if not cc.state.max_nxlinkbonds:
+            statefile=os.path.join(pfs.proj(),pfs.Dirs.systems,'cure_state.yaml')
+            if not os.path.exists(statefile):
+                return None
+            cc.state=CureState.from_yaml(statefile)
+            restored=True
+        else:
+            restored=False
+        st=cc.state
+        short=cc.shortfall()
+        if short and restored:
+            # cure_state.yaml does not record which limit stopped the cure
+            short=(f'The cure stopped short of its target ({st.cum_nxlinkbonds} of '
+                   f'{st.desired_nxlinkbonds} bonds); this restart did not rerun it, '
+                   f'so which limit stopped it is in the original log')
+        return {
+            'bonds': int(st.cum_nxlinkbonds),
+            'target_bonds': int(st.desired_nxlinkbonds),
+            'max_bonds': int(st.max_nxlinkbonds),
+            'conversion': round(float(cc._curr_conversion()),4),
+            'desired_conversion': float(cc.dicts['controls']['desired_conversion']),
+            'last_iteration': int(st.iter),
+            'reached_target': short is None,
+            'shortfall': short,
+        }
+
+    def _ring_cure_summary(self):
+        """The ring cure's outcome, or None if the build has no ring cure."""
+        held=getattr(self,'_ring_state',None)
+        if held is None:
+            if not self._ring_reactions():
+                return None
+            statefile=os.path.join(pfs.proj(),pfs.Dirs.systems,'ring_state.yaml')
+            if not os.path.exists(statefile):
+                return None
+            held=(RingCureState.from_yaml(statefile),RingController(self.cfg.ring_cure).dicts['desired_conversion'])
+        st,desired=held
+        return {
+            'rings': int(st.rings),
+            'conversion': round(float(st.conversion),4),
+            'desired_conversion': None if desired is None else float(desired),
+        }
+
+    def _write_summary(self,filename):
+        """Writes what the build produced, so nobody has to parse the log for it.
+
+        The system's size, box, density, charge and molecule count, the cure's
+        conversion against its target (with the reason when it fell short), and
+        the version and seed that made it.  A failure here is logged, not raised:
+        the build's real outputs are already written.
+
+        Args:
+            filename (str): file to write
+        """
+        try:
+            from .. import HTPOLYNET_VERSION
+            TC=self.TopoCoord
+            box=np.asarray(TC.Coordinates.box,dtype=float)
+            volume_nm3=float(abs(np.linalg.det(box)))
+            mass_kg=float(TC.Topology.total_mass(units='SI'))
+            molecules=TC.Topology.molecule_charges()
+            natoms=int(TC.Coordinates.A.shape[0])
+            summary={
+                'htpolynet_version': HTPOLYNET_VERSION,
+                'config': os.path.basename(self.cfgfile),
+                'seed': seeding.seed(),
+                'seed_source': seeding.source(),
+                'system': {
+                    'atoms': natoms,
+                    'molecules': len(molecules),
+                    'largest_molecule_atoms': int(molecules[0][0]) if molecules else 0,
+                    'largest_molecule_fraction': round(molecules[0][0]/natoms,4) if molecules and natoms else 0.0,
+                    'net_charge': round(float(sum(q for _,q in molecules)),4),
+                    'box_nm': [round(float(x),4) for x in box.diagonal()],
+                    'density_kg_m3': round(mass_kg/(volume_nm3*1.e-27),1) if volume_nm3>0 else None,
+                },
+            }
+            cure=self._cure_summary()
+            if cure is not None:
+                summary['cure']=cure
+            ring=self._ring_cure_summary()
+            if ring is not None:
+                summary['ring_cure']=ring
+            with open(filename,'w') as f:
+                f.write('# what this build produced; written by htpolynet run at the end of the build\n')
+                yaml.safe_dump(summary,f,sort_keys=False)
+            logger.info(f'Wrote {os.path.abspath(filename)}')
+        except Exception as e:
+            logger.warning(f'Could not write {filename}: {e}')
+
     @cp.enableCheckpoint
     def save_data(self,result_name='final'):
         """Writes 'gro', 'top', 'tpx', and 'grx' files for system, plus a PSF
@@ -940,6 +1042,7 @@ class Runtime:
         TC.write_top(f'{result_name}.top')
         TC.write_tpx(f'{result_name}.tpx')
         self._write_seed(self.SEED_FILE)
+        self._write_summary(self.SUMMARY_FILE)
         self._write_vmd_viz_files(result_name)
         return {c:os.path.basename(x) for c,x in TC.files.items() if c!='mol2'}
 
@@ -1341,7 +1444,7 @@ class Runtime:
             for j in range(i+1,len(mnames)):
                 mol1topo=self.molecules[mnames[i]].TopoCoord.Topology
                 mol2topo=self.molecules[mnames[j]].TopoCoord.Topology
-                this_duptypes=mol1topo.report_duplicate_types(mol2topo,typename=typename,funcidx=funcidx)
+                this_duptypes=mol1topo.report_duplicate_types(mol2topo,typename=typename,funcidx=funcidx) or []
                 logger.debug(f'...{mnames[j]} {len(this_duptypes)}')
                 for d in this_duptypes:
                     if not d in types_duplicated:
@@ -1353,8 +1456,8 @@ class Runtime:
             options[t]=[]
             for i in range(len(mnames)):
                 moltopo=self.molecules[mnames[i]].TopoCoord.Topology
-                this_type=moltopo.report_type(t,typename='dihedraltypes',funcidx=4)
-                if len(this_type)>0 and not this_type in options[t]:
+                this_type=moltopo.report_type(t,typename=typename,funcidx=funcidx)
+                if this_type and not this_type in options[t]:
                     options[t].append(this_type)
                 logger.debug(f'{mnames[i]} reports {this_type}')
             logger.debug(f'Conflicting options for this type: {options[t]}')
