@@ -105,7 +105,7 @@ htpolynet Subcommand Summaries
   $ htpolynet run --help
   usage: htpolynet run [-h] [-lib LIB] [-proj PROJ] [-diag DIAG] [-restart] [--no-banner]
                        [--force-parameterization] [--force-checkin] [--param-only]
-                       [--loglevel LOGLEVEL]
+                       [--seed SEED] [--loglevel LOGLEVEL]
                        config
 
   positional arguments:
@@ -126,6 +126,9 @@ htpolynet Subcommand Summaries
                           $HTPOLYNET_CACHE) with newly generated parameter files; a name the
                           library does not yet hold is checked in either way
     --param-only          stop after parameterizing molecules without building the full system
+    --seed SEED           seed for every random draw in the build; overrides the config's seed;
+                          omitted, one is drawn and recorded in seed.txt. Give replicates
+                          different seeds, or none
     --loglevel LOGLEVEL   log level for the diagnostic file (debug|info)
 
 * ``<config>`` refers to the name of the :ref:`configuration input file <configuration_files>`.
@@ -185,6 +188,7 @@ These will be explained more fully in the tutorials.
 * ``--force-parameterization`` signals that ``htpolynet`` should perform all molecular parameterizations from scratch even if parameterizations exist in the library.
 * ``--force-checkin`` signals that any parameterizations ``htpolynet`` performs should **overwrite** entries already in the library.  Note that it does not control whether check-in happens at all: a molecule whose name the library does not yet hold is checked in with or without this flag.
 * ``--param-only`` stops after parameterizing all monomers and oligomer templates without proceeding to build the full system.  This is useful for debugging parameterization issues before committing to a full run.
+* ``--seed`` sets the build seed, overriding a ``seed`` in the config (see :ref:`the seed directive <seed_directive>`).  Without either, a seed is drawn; it is logged and written to ``seed.txt`` in the project directory and in ``systems/final-results``.  The same seed rebuilds the same starting box; it does not replay the cure.  Give each replicate its own ``--seed``, or none.
 
 .. _parameterization_caching:
 
@@ -405,6 +409,8 @@ The simulations are controlled by the YAML-format config file, which is _distinc
 
 ``htpolynet plots post`` reports a ladder's *T*:sub:`g` as the crossing of two straight lines, one fitted to the coldest rungs and one to the hottest (``--n-points`` sets how many of each).  It gives the crossing of the curve averaged over builds and, with more than one build, the mean and standard deviation of each build's own crossing, and the range the crossing covers over a grid of fit windows; when that range leaves the ladder, the lines are nearly parallel and no *T*:sub:`g` can be read.  It also logs a whole-curve hyperbola fit, labeled as a diagnostic: that fit's *T*:sub:`g` depends on whether density, its logarithm or the specific volume is fitted and drifts with the ladder's top, so it is not the number to quote.
 
+Each ladder's averaged curve and fitted lines go to ``ladder<k>-data.csv``, where ``<k>`` is the ladder's position among the config's ladders, not its direction: a config with only a heating ladder writes it as ``ladder0-data.csv``.  The file's ``direction`` column (``heating`` or ``cooling``), and the log line announcing it, say which it is; read that rather than assuming ``ladder0`` is cooling.
+
 A ``deform`` stage stretches the box along ``direction`` (``x``, ``y`` or ``z``) at the strain rate ``edot`` (ps\ :sup:`-1`) for ``ps`` picoseconds, holding the other two directions at ``P``, so the pull reaches a strain of ``edot`` × ``ps``.  ``htpolynet plots post`` fits Young's modulus *E* to every ``deform`` stage in the config.  Three settings control how well that number is known:
 
 * ``fit_strain`` (default ``[0.001, 0.03]``) is the strain window the fit covers, and ``ps`` (default 40, so 4 % at the default ``edot`` of 0.001) must take the pull past its upper end; if it does not, ``plots post`` says so and fits what there is.
@@ -477,7 +483,8 @@ The ``gen-slurm-script`` subcommand emits a SLURM batch script that wraps a sing
   $ htpolynet gen-slurm-script -h
   usage: htpolynet gen-slurm-script [-h] [-lib LIB] [-proj PROJ] [-diag DIAG] [-restart]
                                     [--no-banner] [--force-parameterization] [--force-checkin]
-                                    [--param-only] [--loglevel LOGLEVEL] [--native] [--sif SIF]
+                                    [--param-only] [--seed SEED] [--loglevel LOGLEVEL] [--native]
+                                    [--sif SIF]
                                     [--apptainer-alias APPTAINER_ALIAS] [-o OUTPUT]
                                     [--job-name JOB_NAME] [--partition PARTITION]
                                     [--account ACCOUNT] [--nodes NODES] [--ntasks NTASKS]

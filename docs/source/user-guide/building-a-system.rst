@@ -117,13 +117,21 @@ Each ``htpolynet run`` in the same base directory creates its own project
 directory, so replicas are just repeated invocations of the same
 configuration.
 
-There is currently **no seed control**.  Conformer selection, the per-bond
-probability test, and Gromacs velocity generation are all unseeded, so two
-runs of one configuration diverge.  This is convenient in one direction —
-independent replicas of a quenched-disorder ensemble come free — but it
-means a specific build cannot be reproduced exactly, and a failure seen
-once may not reappear.  Record the commit you built with if the result
-matters.
+Every build has a seed (see :ref:`the seed directive <seed_directive>`).  Leave it unset and
+each run draws its own, so repeated invocations are independent replicas of
+a quenched-disorder ensemble; if you set it, give each replicate a different
+``--seed`` and never put one ``seed`` in a configuration several replicates
+share, or their starting boxes will be identical.  The seed in use is
+written to ``seed.txt``.
+
+A seed rebuilds the same *starting box* -- conformer choice and packing --
+on any machine, which lets you tell a bad packing from a bad cure when one
+replicate is an outlier.  It does not rebuild the network: GROMACS is not
+bitwise reproducible across thread counts or GPUs, so two cures from one
+seed diverge after the first MD stage, and a failure seen once may not
+reappear.  Keep ``final.gro``, ``final.top`` and ``final.grx`` for any
+network you will need again, and record the commit you built with if the
+result matters.
 
 Look at what you built
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -161,6 +169,14 @@ A short list of traps that are known rather than mysterious:
 * **Results that do not match the configuration you are reading.**  Suspect
   a stale cache entry: a structure edit without a rename reuses the old
   parameterization.  ``--force-parameterization`` rebuilds.
+
+* **LINCS warnings in the log.**  After every mdrun, htpolynet counts the
+  ``LINCS WARNING`` lines in that run's ``.log`` and warns with the count.
+  The run is not failed for it, but its constraints did not hold
+  everywhere, and a run that warned many times can finish with a distorted
+  density.  Usual causes are a timestep too long for the temperature (hot
+  ladder rungs at ``dt = 0.002``) or, during cure, the constraints
+  themselves; see the constraints note in :doc:`program-flow`.
 
 * **A build that dies during cure.**  ``-restart`` is documented as
   experimental and is currently broken at the cure stage, which is the worst
