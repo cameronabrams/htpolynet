@@ -1729,6 +1729,27 @@ Coverage as of the last measurement: **38.8%** overall.
   biased cure forms, not just a diagnostic; `cure_site_mask` is the tool when
   that is wanted.
 
+- **A cure cannot be regenerated from its config, and a seed alone would not fix
+  that.** Reported by htpolynet-sweep (2026-12-02); checked at 07d9e23. The build
+  draws randomness in four places, and none is seeded or recorded:
+  `np.random.random()` in the bond search (`cure/curecontroller.py`),
+  `random.sample` over conformers (`core/runtime.py`), `gmx insert-molecules`, whose
+  `-seed` defaults to 0 ("generate"), so the initial packing itself is a fresh draw,
+  and every stage that sets `gen-vel = yes` without a `gen-seed`. GROMACS does write
+  its draws into each stage's `mdout.mdp`, but the cure deletes or overwrites most
+  of those intermediates. The deeper limit is that mdrun is not bitwise reproducible
+  across thread counts, domain decompositions or GPUs, and the dynamics are chaotic.
+  So even with every seed fixed, the densified box diverges, and with it which pairs
+  fall inside the bond-search radius. Fixed seeds reproduce a cure only on the same
+  hardware, with the same `-nt`/`-ntomp`, and with `mdrun -reprod`, which costs
+  speed. Cheap and worth doing: a `seed` key and `--seed` option, defaulting to a
+  drawn value, never a constant (a constant would make every user's replicates
+  identical). One `np.random.default_rng` would be passed to both Python sites, and
+  derived seeds to `insert-molecules -seed` and `gen-seed`. Every value used would be
+  written to the log and to `final-results/`. That makes the record honest and makes
+  same-hardware `-reprod` reruns possible. Keeping a network is a separate matter:
+  archive `final.gro`/`final.top`/`final.grx`, since rerunning will not rebuild them.
+
 ## Simulation defaults
 
 - **The density-convergence tolerance may be tight for example 6.**  In the
