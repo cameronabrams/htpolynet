@@ -15,7 +15,7 @@ class reaction_stage(Enum):
     """
     build=0   # only used for building molecules that use parameterized oligomers
     param=1   # used to generate parameterized oligomers that are not cure reactions
-    cure=2    # used to generate parameterized oligormers that ARE cure reactions
+    cure=2    # used to generate parameterized oligomers that ARE cure reactions
     cap=3     # used to generate parameterized capped monomers
     repair=4  # parameterized template for postcure topology-repair operations
     unset=99
@@ -23,6 +23,12 @@ class reaction_stage(Enum):
         return self.name
 
 class Reaction:
+    """One reaction from the configuration, or one implied by it.
+
+    Names its reactant molecules (keyed by integer), the atoms that take part
+    (each by reactant, residue number, atom name, and z), the bonds formed between
+    those atoms, the product molecule, and the stage at which it applies.
+    """
     default_directives={
         'name':'',
         'atoms':{},
@@ -50,7 +56,7 @@ class Reaction:
         self.probability=jsondict.get('probability',self.default_directives['probability'])
         for label in jsondict:
             if not label in self.default_directives:
-                logging.debug(f'Ignoring unknown reaction directive "{label}"')
+                logger.debug(f'Ignoring unknown reaction directive "{label}"')
         self.symmetry_versions=[]
     
     def __str__(self):
@@ -70,7 +76,7 @@ def parse_reaction_list(baselist:ReactionList):
     """Generates any new reactions inferred by procession (i.e., linear polymerization).
 
     Args:
-        baselist (ReactionList): list of unprocessed reaction dicts read directly from configuration file
+        baselist (ReactionList): list of Reactions built directly from the configuration file
 
     Returns:
         ReactionList: entire set of all reactions, including new ones added here
@@ -115,7 +121,7 @@ def extract_molecule_reactions(rlist:ReactionList,plot=True):
         list of tuples: ordered list of tuples, each of the form (name-of-product-molecule, Reaction)
     """
     working_rlist=rlist.copy()
-    # Given an unsorted list of reactions (list of reactants +  one product), order a list of
+    # Given an unsorted list of reactions (list of reactants + one product), order a list
     # of molecules so that no product comes before any of its reactants
     if not rlist: return []
     molecule_react_order=[]
@@ -135,7 +141,7 @@ def extract_molecule_reactions(rlist:ReactionList,plot=True):
     logger.debug(f'Input reactants: {input_reactants}')
     for i in input_reactants:
         molecule_react_order.append((i,None))
-    # once inputs are generated, any moleculed constructed only from inputs can be generated
+    # once inputs are generated, any molecule constructed only from inputs can be generated
     for R in rlist:
         if all([x in input_reactants for x in R.reactants.values()]):
             molecule_react_order.append((R.product,R))
@@ -148,28 +154,8 @@ def extract_molecule_reactions(rlist:ReactionList,plot=True):
                 molecule_react_order.append((R.product,R))
                 molecules.append(R.product)
                 working_rlist.remove(R)
-            # else:
-            #     logger.debug(f'Cannot place {R.product} since not all of {R.reactants.values()} are in the list yet')
 
     return molecule_react_order
-
-def get_r(mname,RL:ReactionList):
-    """Returns the Reaction that generates molecule mname as a product, if it exists, otherwise None.
-
-    Args:
-        mname (str): name of molecule to search
-        RL (ReactionList): list of all Reactions
-
-    Returns:
-        Reaction or None: Reaction that generates mname, or None
-    """
-    if not RL: return None
-    i=0
-    while RL[i].product!=mname: 
-        i+=1
-        if i==len(RL):
-            return None
-    return RL[i]
 
 def is_reactant(name:str,reaction_list:ReactionList,stage=reaction_stage.cure):
     """Tests to see if molecule 'name' appears as a reactant in any reaction in reaction_list.

@@ -82,7 +82,7 @@ def seed():
 
 
 def source():
-    """Returns where the build seed came from ('drawn', 'config', '--seed', ...), or None."""
+    """Returns where the build seed came from ('--seed', 'seed in <config>', 'recorded in <seed.txt>', 'drawn', or 'given'), or None."""
     return _state['source']
 
 

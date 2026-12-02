@@ -15,11 +15,17 @@ logger = logging.getLogger(__name__)
 
 
 class BondTemplate:
+    """Describes a bond by the names and chemical context of its two atoms.
+
+    A template bond (from a parameterized product molecule) and an instance bond
+    (in the system) are both described this way, and :meth:`matches` decides
+    whether the template can supply parameters for the instance.
+    """
     def __init__(self, names, resnames, intraresidue, order, bystander_resnames, bystander_atomnames, oneaway_resnames, oneaway_atomnames, siblings=None):
         """Creates a BondTemplate object.
 
         Args:
-            names (list-like container of two ints): names of atoms in the bond
+            names (list-like container of two strs): names of atoms in the bond
             resnames (list-like container of two strs): names of the two residues to which the atoms belong
             intraresidue (bool): True if this is an intraresidue bond
             order (int): bond order (1=single, 2=double, ...)
@@ -65,19 +71,6 @@ class BondTemplate:
         check = check and self.oneaway_atomnames == other.oneaway_atomnames
         check = check and self.siblings == other.siblings
         return check
-
-    def is_reverse_of(self,other):
-        """Returns True if self and other are reverse of each other.
-
-        Args:
-            other (BondTemplate): another BondTemplate object
-
-        Returns:
-            bool: True if self and other are reverse copies of each other
-        """
-        rb = deepcopy(other)
-        rb.reverse()
-        return self == rb
 
     def bystander_count(self):
         """Total number of bystander (resname, atomname) pairs and siblings across both sides.
@@ -168,6 +161,12 @@ BondTemplateList = list[BondTemplate]
 
 
 class ReactionBond:
+    """Describes a bond by the global indices and residue numbers of its two atoms and their context.
+
+    The index-based counterpart of :class:`BondTemplate`: where a BondTemplate
+    names atoms and residues, a ReactionBond locates them in one particular
+    molecule or system.
+    """
     def __init__(self, idx, resids, order, bystanders, bystanders_atomidx, oneaways, oneaways_atomidx):
         """Generates a new ReactionBond object.
 
@@ -189,6 +188,7 @@ class ReactionBond:
         self.order = order
 
     def reverse(self):
+        """Reverses the order of all parallel lists in a ReactionBond object."""
         self.idx = self.idx[::-1]
         self.resids = self.resids[::-1]
         self.bystander_resids = self.bystander_resids[::-1]

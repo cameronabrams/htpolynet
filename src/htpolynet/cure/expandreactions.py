@@ -74,7 +74,7 @@ def bondchain_expand_reactions(molecules:MoleculeDict):
                 t_idx=DC[-1]
                 t_name=d.TopoCoord.get_gro_attribute_by_attributes('atomName',{'globalIdx':t_idx})
                 new_mname=f'{m.name}~{h_name}={t_name}~{d.name}'
-                '''construct reaction'''
+                # construct reaction
                 R=Reaction()
                 R.reactants={1:m.name, 2:d.name}
                 R.atoms={'A':{'reactant':1,'resid':1,'atom':h_name,'z':1},
@@ -105,7 +105,7 @@ def bondchain_expand_reactions(molecules:MoleculeDict):
                 h_idx=DC[0]
                 h_name=d.TopoCoord.get_gro_attribute_by_attributes('atomName',{'globalIdx':h_idx})
                 new_mname=f'{d.name}~{h_name}={t_name}~{m.name}'
-                '''construct reaction'''
+                # construct reaction
                 R=Reaction()
                 R.reactants={1:d.name, 2:m.name}
                 R.atoms={'A':{'reactant':1,'resid':2,'atom':h_name,'z':1},
@@ -125,7 +125,7 @@ def bondchain_expand_reactions(molecules:MoleculeDict):
 
     DD=product(dimer_rights,dimer_lefts)
     for dr,dl in DD:
-        ''' head of dr attacks tail of dl '''
+        # head of dr attacks tail of dl
         for cr,cl in product(dr.chain_manager.chains,dl.chain_manager.chains):
             if len(cr.idx_list)==4 and len(cl.idx_list)==4:
                 h_idx=cr.idx_list[0]
@@ -133,7 +133,7 @@ def bondchain_expand_reactions(molecules:MoleculeDict):
                 t_idx=cl.idx_list[-1]
                 t_name=dl.TopoCoord.get_gro_attribute_by_attributes('atomName',{'globalIdx':t_idx})
                 new_mname=f'{dr.name}~{h_name}={t_name}~{dl.name}'
-                '''construct reaction'''
+                # construct reaction
                 R=Reaction()
                 R.reactants={1:dr.name, 2:dl.name}
                 R.atoms={'A':{'reactant':1,'resid':2,'atom':h_name,'z':1},
@@ -142,7 +142,6 @@ def bondchain_expand_reactions(molecules:MoleculeDict):
                 R.stage=reaction_stage.param
                 R.product=new_mname
                 R.name=R.product.lower()
-                # newP=Molecule(name=R.product,generator=R)
                 newP=Molecule.New(R.product,R).set_sequence_from_moldict(molecules)
                 newP.origin='unparameterized'
                 extra_molecules[R.product]=newP

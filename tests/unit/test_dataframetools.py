@@ -10,7 +10,7 @@ import unittest
 import os
 import logging
 logger=logging.getLogger(__name__)
-from htpolynet.utils.dataframetools import get_rows_w_attribute, set_row_attribute, set_rows_attributes_from_dict
+from htpolynet.utils.dataframetools import get_rows_w_attribute, set_row_attribute
 import pandas as pd
 
 class TestDataframeTools(unittest.TestCase):

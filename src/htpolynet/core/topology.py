@@ -6,8 +6,6 @@ import json
 import logging
 import os
 
-from copy import deepcopy
-from itertools import product
 
 import networkx as nx
 import numpy as np
@@ -43,17 +41,6 @@ def typeorder(a):
         return a if a[1] < a[2] else a[::-1]
 idxorder = typeorder  # same syntax to order global atom indices in an interaction index
 
-def repeat_check(t, msg=''):
-    """Checks for repeated index tuples.
-
-    Args:
-        t (list): list of index tuples
-        msg (str): optional message, defaults to ''
-    """
-    for i in range(len(t)):
-        for j in range(i + 1, len(t)):
-            assert t[i] != t[j], f'Error: repeated index in {len(t)}-tuple {t}: t({i})={t[i]}\n{msg}'
-
 def df_typeorder(df, typs):
     """Type-orders the atom type attributes in each row of dataframe df.
 
@@ -69,6 +56,15 @@ _GromacsFloats_ = ('charge', 'mass', 'chargeB', 'massB', *tuple([f'c{i}' for i i
                  'b0', 'kb', 'th0', 'cth', 'rub', 'kub', 'phase', 'kd', 'pn',
                  'fudgeLJ', 'fudgeQQ')
 def typedata(h, s):
+    """Converts a topology field string to int, float, or str according to its column header.
+
+    Args:
+        h (str): column header, e.g. 'nr' or 'charge'
+        s (str): field value as read from the file
+
+    Returns:
+        int, float, or str: the converted value
+    """
     if h in _GromacsIntegers_:
         return int(s)
     if h in _GromacsFloats_:
@@ -235,15 +231,16 @@ class Topology:
         Args:
             system_name (str): optional name of system, defaults to ''
         """
-        ''' D: a dictionay keyed on Gromacs topology directives with values that are lists of
-               one or more pandas dataframes corresponding to sections '''
+        # D: a dictionary keyed on Gromacs topology directives, with one pandas
+        # dataframe per section
         self.D: dict[str, pd.DataFrame] = {}
         for k, v in _GromacsTopologyDirectiveDefaults_.items():
             hdr = _GromacsTopologyDirectiveHeaders_[k]
             dfdict = {kk: [a] for kk, a in zip(hdr, v)}
             self.D[k] = pd.DataFrame(dfdict)
         self.D['system'] = pd.DataFrame({'name': [system_name]})
-        ''' bondlist: a class that owns a dictionary keyed on atom global index with values that are lists of global atom indices bound to the key '''
+        # bondlist: owns a dictionary keyed on atom global index with values that are
+        # lists of global atom indices bound to the key
         self.bondlist = Bondlist()
         self.residue_network = nx.Graph()
         self.rings = RingList([])
@@ -296,22 +293,20 @@ class Topology:
                     # pad row so that it is same length as series
                     for _ in range(len(tokens), len(header)):
                         padded.append(pad)
-                    # logger.debug(f'padded row: {padded}')
                     assert len(padded) == len(header), f'Error: Padding solution does not work! {directive} {len(tokens)}:{len(padded)}!={len(header)} {",".join(tokens)} {",".join(header)}'
                     for k, v in zip(header, padded):
                         series[k].append(v)
                 tdf = pd.DataFrame(series)
                 if directive == 'dihedraltypes':
                     if directive in inst.D:
-                        # logger.info(f'Found second set of {len(tdf)} [ dihedraltypes ] in {inst.filename}; merging into set of {len(inst.D["dihedraltypes"])} types already read in...')
                         # we have already read-in a dihedraltypes section
                         # so let's append this one
                         inst.D['dihedraltypes'] = pd.concat([inst.D['dihedraltypes'], tdf], ignore_index=True).drop_duplicates()
-                        # logger.info(f'    -> now there are {len(inst.D["dihedraltypes"])} dihedral types.')
                     else:
                         inst.D[directive] = tdf
                 elif directive == 'dihedrals':
-                    # if there is already a dihedrals section, assume
+                    # if there is already a dihedrals section (e.g., propers and impropers
+                    # in separate sections), append this one to it
                     if directive in inst.D:
                         inst.D['dihedrals'] = pd.concat([inst.D['dihedrals'], tdf], ignore_index=True)
                     else:
@@ -353,7 +348,6 @@ class Topology:
     def bond_source_check(self):
         """Checks that the 'bonds' and 'mol2_bonds' dataframes contain the same bonds."""
         if 'bonds' in self.D and 'mol2_bonds' in self.D:
-            # logger.debug(f'Consistency check between gromacs-top bonds and mol2-bonds requested.')
             grobonds = self.D['bonds'].sort_values(by=['ai', 'aj'])
             bmi = grobonds.set_index(['ai', 'aj']).index
             mol2bonds = self.D['mol2_bonds'].sort_values(by=['ai', 'aj'])
@@ -397,6 +391,13 @@ class Topology:
             self.rings.append(Ring(c))
 
     def read_tpx(self, filename):
+        """Reads the extended topology (tpx) file, which holds the ring list.
+
+        If the file does not exist, the rings are detected from the bond graph instead.
+
+        Args:
+            filename (str): name of tpx file
+        """
         if not os.path.exists(filename):
             # .tpx only holds the ring list, which we can rebuild from the bond
             # graph. This path matters for "Using cached parameterization" on a
@@ -419,6 +420,11 @@ class Topology:
                     logger.debug(f'tpx directive {directive} in {filename} is not recognized.')
     
     def write_tpx(self, filename):
+        """Writes the extended topology (tpx) file, which holds the ring list.
+
+        Args:
+            filename (str): name of tpx file to write
+        """
         with open(filename, 'w') as f:
             f.write('[ rings ]\n')
             for r in self.rings:
@@ -468,26 +474,6 @@ class Topology:
             self.rings.extend(new_rings)
             if 'bonds' in self.D:
                 self.bondlist = Bondlist.fromDataFrame(self.D['bonds'])
-
-    @classmethod
-    def from_ex(cls,other):
-        """Makes a new Topology instance by copying only the extensive dataframes from an existing topology.
-
-        Args:
-            other (Topology): the other topology
-
-        Returns:
-            Topology: a new Topology built from the extensive dataframes of other
-        """
-        ''' '''
-        inst = cls()
-        for t in _GromacsExtensiveDirectives_:
-            if t in other.D:
-                inst.D[t] = other.D[t].copy()
-        if 'bonds' in inst.D:
-            inst.bondlist = Bondlist.fromDataFrame(inst.D['bonds'])
-        inst.rings = deepcopy(other.rings)
-        return inst
 
     def write_top(self, filename):
         """Writes topology to a GROMACS-format top file.
@@ -551,8 +537,8 @@ class Topology:
         Args:
             atoms (list): global atom indices to adjust, defaults to []
             desired_charge (float): target system charge, defaults to 0.0
-            overcharge_threshhold (float): threshold overcharge that triggers a warning message, defaults to 0.1
-            msg (str): message to write if pre-adjusted system charge is too high, defaults to ''
+            overcharge_threshhold (float): overcharge magnitude above which msg is logged (at debug level), defaults to 0.1
+            msg (str): message to log if the pre-adjusted overcharge exceeds the threshold, defaults to ''
 
         Returns:
             Topology: self
@@ -605,21 +591,12 @@ class Topology:
             return M_amu * fac
         return 0.0
 
-    def atomcount(self):
-        """Returns the total number of atoms.
-
-        Returns:
-            int: number of atoms
-        """
-        if 'atoms' in self.D:
-            return self.D['atoms'].shape[0]
-        return 0
-    
     def add_restraints(self, pairdf, typ=6, kb=300000.):
         """Adds type-6 (non-topological) bonds to help drag atoms toward each other.
 
         Args:
-            pairdf (pandas.DataFrame): dataframe of pairs ['ai','aj']
+            pairdf (pandas.DataFrame): dataframe of pairs ['ai','aj','initial_distance']; the
+                initial distance becomes each restraint's equilibrium length
             typ (int): bond type, defaults to 6
             kb (float): bond spring constant (kJ/mol/nm^2), defaults to 300000
         """
@@ -737,37 +714,28 @@ class Topology:
         """Adds bonds indicated in list pairs to the topology.
 
         Args:
-            pairs (list): list of (ai, aj, order) tuples, defaults to []
-
-        Raises:
-            Exception: if an existing bond is in the list of pairs
+            pairs (list): list of (ai, aj, order) tuples, defaults to []; a pair that is
+                already bonded is not added again, but its mol2 bond order is updated
         """
-        # logger.debug('begins')
         at = self.D['atoms']
         ij = self.D['bondtypes'].set_index(['i', 'j'])
-        #mb=self.D['mol2_bonds']
         bmi = self.D['bonds'].set_index(['ai', 'aj']).sort_index().index
         pmi = self.D['pairs'].set_index(['ai', 'aj']).sort_index().index
         newbonds = []
         for b in pairs:
-            # logger.debug(f'{b}')
-            # assert type(b[0])==int
             bondtuple = (int(b[0]), int(b[1]))
             order = int(b[2])
             ai, aj = idxorder(bondtuple)
             assert type(ai) == int
             assert type(aj) == int
-            '''
-            if this bond is not in the topology, then add it
-            '''
+            # if this bond is not in the topology, then add it
             if not (ai, aj) in bmi:
                 newbonds.append((ai, aj))
-                # logger.debug(f'asking types of {ai} and {aj}; at.shape {at.shape}')
                 it = at.iloc[ai-1].type
                 jt = at.iloc[aj-1].type
                 idx = typeorder((it, jt))
                 if idx in ij.index:
-                    bt = ij.loc[idx, 'func']  # why don't i need need values[0]
+                    bt = ij.loc[idx, 'func']
                     kb = ij.loc[idx, 'kb']
                     b0 = ij.loc[idx, 'b0']
                 else:
@@ -775,17 +743,13 @@ class Topology:
                     bt = 1
                     b0 = 0.15
                     kb = 999999
-                    # raise Exception(f'no bondtype {idx} found.')
-                '''
-                add a new bond!
-                '''
+                # add a new bond
                 h = _GromacsTopologyDirectiveHeaders_['bonds']
                 data = [ai, aj, bt, b0, kb]  # this new bond will have override parameters
                 assert len(h) == len(data), 'Error: not enough data for new bond?'
                 bonddict = {k: [v] for k, v in zip(h, data)}
                 bdtoadd = pd.DataFrame(bonddict)
                 self.D['bonds'] = pd.concat((self.D['bonds'], bdtoadd), ignore_index=True)
-                # logger.info(f'add_bond:\n{bdtoadd.to_string()}')
                 logger.debug(f'just added {bonddict}')
                 if 'mol2_bonds' in self.D:
                     data = [len(self.D['mol2_bonds']), ai, aj, '1']  # assume single bond; order is str dtype
@@ -799,18 +763,14 @@ class Topology:
                     logger.debug(f'new bond {ai}-{aj} was a [ pairs ] entry; dropping it')
                     self.D['pairs'] = d[~drop].reset_index(drop=True)
             else:
-                ''' 
-                if it is, do nothing; it will be templated; if mol2_bonds are present (usually
-                because a Topology is part of a molecule being parameterized), update the order
-                of the bond.
-                '''
+                # if it is, do nothing; it will be templated; if mol2_bonds are present (usually
+                # because a Topology is part of a molecule being parameterized), update the order
+                # of the bond.
                 if 'mol2_bonds' in self.D:
                     mb = self.D['mol2_bonds']
                     bi = (mb['ai'] == ai) & (mb['aj'] == aj)
                     mb.loc[bi, 'order'] = str(order)
-        '''
-        update the bondlist
-        '''
+        # update the bondlist
         for b in newbonds:
             self.bondlist.append(b)
         logger.debug(f'Added {len(newbonds)} new bonds')
@@ -990,51 +950,21 @@ class Topology:
         Args:
             other (Topology): topology to merge in
         """
-        # logger.debug('Topology.merge begins')
-        # look for duplicated types between self and other.  If any are found, delete those types from other and copy their parameters into the explicit interactions they correspond to.
         self.merge_ex(other)
         self.merge_types(other)
-        # logger.debug('Topology.merge ends')
 
-    # def handle_duplicate_types(self,other,copy_directive='other_to_self',typename='',funcidx=4):
-#         if not typename in self.D or not typename in other.D:
-#             return
-#         stdf=self.D[typename]
-#         otdf=other.D[typename]
-#         hashables=_GromacsTopologyHashables_[typename]
-#         headers=_GromacsTopologyDirectiveHeaders_[typename].copy()
-#         logger.debug(f'{hashables} {headers}')
-#         for i in hashables:
-#             headers.remove(i)
-#         common=[]
-#         fi=headers.index('func')
-#         copy_idx_pairs=[]
-#         for idx,r in otdf.iterrows():
-#             typidx=typeorder(tuple([r[i] for i in hashables]))
-#             idata=[r[i] for i in headers]
-#             for jdx,q in stdf.iterrows():
-#                 typjdx=typeorder(tuple([q[i] for i in hashables]))
-#                 jdata=[q[i] for i in headers]
-#                 if typidx==typjdx and idata==jdata:
-#                     common.append(typidx)
-#             for jdx,q in stdf.iterrows():
-#                 typjdx=typeorder(tuple([q[i] for i in hashables]))
-#                 jdata=[q[i] for i in headers]
-#                 if typidx==typjdx and idata!=jdata and not typidx in common and idata[fi]==funcidx and jdata[fi]==funcidx:
-#                     logger.debug(f'duplicate {typename} {typidx}')
-#                     logger.debug(f'o {idx} {idata}')
-#                     logger.debug(f's {jdx} {jdata}')
-#                     if not (idx,jdx) in copy_idx_pairs:
-#                         copy_idx_pairs.append((idx,jdx))
-#         if copy_directive=='other_to_self' and len(copy_idx_pairs)>0:
-#             for o,s in copy_idx_pairs:
-#                 self.D[typename].iloc[s]=other.D[typename].iloc[o]
-#         elif copy_directive=='self_to_other' and len(copy_idx_pairs)>0:
-#             for o,s in copy_idx_pairs:
-#                 other.D[typename].iloc[o]=self.D[typename].iloc[s]
-#           # logger.debug(f'{typidx}')
-# #        pass
     def report_type(self, typidx_q, typename='', funcidx=-1):
+        """Returns the parameters of one type record.
+
+        Args:
+            typidx_q (tuple): type-ordered tuple of atom types identifying the type
+            typename (str): type section, e.g. 'dihedraltypes'
+            funcidx (int): function number the record must have, defaults to -1
+
+        Returns:
+            list: the record's non-hashable fields (func and parameters); empty if not found,
+                None if self has no such section
+        """
         if not typename in self.D:
             return
         stdf = self.D[typename]
@@ -1049,15 +979,26 @@ class Topology:
             if typidx==typidx_q and idata[fi]==funcidx:
                 return [r[i] for i in headers]
         return []
-    '''
-    'bonds':        ['ai', 'aj', 'funct', 'c0', 'c1'],
-    'bondtypes':    [ 'i',  'j', 'func',  'b0', 'kb'],
-    'angles':       ['ai', 'aj', 'ak', 'funct', 'c0',  'c1'],
-    'angletypes':   [ 'i',  'j',  'k', 'func',  'th0', 'cth', 'rub', 'kub'],
-    'dihedrals':    ['ai', 'aj', 'ak', 'al', 'funct', 'c0',    'c1', 'c2', 'c3', 'c4', 'c5'],
-    'dihedraltypes':[ 'i',  'j',  'k',  'l', 'func',  'phase', 'kd', 'pn'],
-    '''
+
+    # Interaction sections and their type sections line up column for column after
+    # the atom columns, which is what reset_override_from_type relies on:
+    #   'bonds':        ['ai', 'aj', 'funct', 'c0', 'c1'],
+    #   'bondtypes':    [ 'i',  'j', 'func',  'b0', 'kb'],
+    #   'angles':       ['ai', 'aj', 'ak', 'funct', 'c0',  'c1'],
+    #   'angletypes':   [ 'i',  'j',  'k', 'func',  'th0', 'cth', 'rub', 'kub'],
+    #   'dihedrals':    ['ai', 'aj', 'ak', 'al', 'funct', 'c0',    'c1', 'c2', 'c3', 'c4', 'c5'],
+    #   'dihedraltypes':[ 'i',  'j',  'k',  'l', 'func',  'phase', 'kd', 'pn'],
     def reset_override_from_type(self, interactionname, typename, inst_idx):
+        """Overwrites an interaction's explicit parameters with those of its type.
+
+        Used when a template changes the atom types of a bond's atoms, so the bond's
+        override parameters must be refreshed from the new types.
+
+        Args:
+            interactionname (str): interaction section, e.g. 'bonds'
+            typename (str): the matching type section, e.g. 'bondtypes'
+            inst_idx (tuple): global atom indices of the interaction
+        """
         if not typename in self.D:
             return
         typ_hashables = _GromacsTopologyHashables_[typename]
@@ -1094,9 +1035,15 @@ class Topology:
         self.D[interactionname].iloc[idx,cols] = typrec
         for ln in self.D[interactionname].iloc[idx,cols].to_string().split('\n'):
             logger.debug(ln)
-        
 
     def reset_type(self, typename, typidx_t, values):
+        """Sets the parameters of every record of one type.
+
+        Args:
+            typename (str): type section, e.g. 'dihedraltypes'
+            typidx_t (tuple): type-ordered tuple of atom types identifying the type
+            values (list): new values for the record's non-hashable fields, in header order
+        """
         if not typename in self.D:
             return
         stdf = self.D[typename]
@@ -1118,13 +1065,23 @@ class Topology:
                 logger.debug(ln)
 
     def report_duplicate_types(self,other,typename='',funcidx=4):
+        """Finds types that self and other both define, with different parameters.
+
+        Args:
+            other (Topology): the other topology
+            typename (str): type section to compare, e.g. 'dihedraltypes'
+            funcidx (int): only records with this function number are compared, defaults to 4
+
+        Returns:
+            list: type-ordered atom-type tuples defined differently in the two; None if
+                either topology lacks the section
+        """
         if not typename in self.D or not typename in other.D:
             return
         stdf = self.D[typename]
         otdf = other.D[typename]
         hashables = _GromacsTopologyHashables_[typename]
         headers = _GromacsTopologyDirectiveHeaders_[typename].copy()
-        # logger.debug(f'{hashables} {headers}')
         for i in hashables:
             headers.remove(i)
         common = []
@@ -1145,30 +1102,8 @@ class Topology:
                 typjdx = typeorder(tuple([q[i] for i in hashables]))
                 jdata = [q[i] for i in headers]
                 if typidx == typjdx and idata != jdata and not typidx in common and idata[fi] == funcidx and jdata[fi] == funcidx:
-                    # logger.debug(f'duplicate {typename} {typidx}')
                     true_duplicate_types.append(typidx)
         return true_duplicate_types
-
-    def dup_check(self, die=True):
-        """Checks for duplicate type-like topology records.
-
-        Args:
-            die (bool): if True, raise an exception when a duplicate is found, defaults to True
-
-        Raises:
-            Exception: if a duplicate type with different parameters is detected and die is True
-        """
-        L = ['atomtypes', 'bondtypes', 'angletypes']
-        Not = ' not' if not die else ''
-        logger.debug(f'Checking for duplicate {L}; will{Not} die if found.')
-        for t in L:
-            i = _GromacsTopologyHashables_[t]
-            ''' checking for types with duplicate atom-type indices '''
-            dups = self.D[t].duplicated(subset=i, keep=False)
-            if any(dups):
-                logger.error(f'Duplicate {t} with different parameters detected\n' + self.D[t][dups].to_string())
-                if die:
-                    raise Exception('duplicate topology types with different parameters detected')
 
     def merge_types(self, other):
         """Merges type-like topology dataframes from other to self.
@@ -1176,7 +1111,6 @@ class Topology:
         Args:
             other (Topology): topology containing attribute D, a dictionary of dataframes
         """
-        # self.handle_duplicate_types(other,typename='dihedraltypes',funcidx=4,drop_directive='drop_from_self')
         L = ['atomtypes', 'bondtypes', 'angletypes', 'dihedraltypes']
         for t in L:
             self._myconcat(other, directive=t, drop_duplicates=True)
@@ -1207,8 +1141,14 @@ class Topology:
                                f'as single bonds, so the merged table is complete')
 
     def merge_ex(self, other):
+        """Merges the extensive sections (atoms, bonds, mol2_bonds, pairs, angles,
+        dihedrals) and rings of other into self, shifting other's atom and residue
+        indices past self's.  Note that other's dataframes are shifted in place.
+
+        Args:
+            other (Topology): topology to merge in
+        """
         logger.debug(f'   extensive merging...')
-        ''' merge EXTENSIVE quantities '''
         # before any concat: _myconcat shifts the incoming side's indices in place
         self._fill_missing_mol2_bonds(other)
         idxshift = 0 if 'atoms' not in self.D else len(self.D['atoms'])
@@ -1241,23 +1181,18 @@ class Topology:
         """
         return self.D['atoms'].loc[self.D['atoms']['nr'] == idx, attribute].values[0]
 
-    def get_atomtype(self, idx):
-        """Gets atom type of atom with global index idx.
+    def build_interresidue_graph(self, G, ri):
+        """Adds to G, recursively, residue ri and every residue bonded to it, directly or through others.
 
         Args:
-            idx (int): atom global index
-
-        Returns:
-            str: atom type
+            G (networkx.Graph): graph to add residue numbers to; modified in place
+            ri (int): residue number to start from
         """
-        return self.D['atoms'].loc[self.D['atoms']['nr'] == idx, 'type'].values[0]
-
-    def build_interresidue_graph(self, G, ri):
         if ri in G:
             return
         adf = self.D['atoms']
         ri_at_set = set(adf.loc[adf['resnr'] == ri, 'nr'])
-        # Collect all bonded neighbours of ri's atoms that belong to other residues.
+        # Collect all bonded neighbors of ri's atoms that belong to other residues.
         neighbour_atoms = set()
         for a in ri_at_set:
             neighbour_atoms.update(self.bondlist.partners_of(a))
@@ -1268,12 +1203,25 @@ class Topology:
             self.build_interresidue_graph(G, rj)
 
     def local_resid_cluster(self,ri):
+        """Returns the residue numbers of every residue covalently connected to residue ri, ri included.
+
+        Args:
+            ri (int): residue number
+
+        Returns:
+            list: residue numbers in the cluster
+        """
         G = nx.DiGraph()
-        # logger.debug(str(self.bondlist))
         self.build_interresidue_graph(G, ri)
         return [x for x in G]
 
     def make_resid_graph(self, json_file=None):
+        """Builds self.residue_network, a graph with one node per residue and an edge for
+        each pair of residues joined by at least one bond.
+
+        Args:
+            json_file (str, optional): if given, also write the graph as node-link JSON here
+        """
         adf = self.D['atoms']
         N = adf.shape[0]
         self.residue_network = nx.DiGraph()
@@ -1331,7 +1279,7 @@ class Topology:
         """Alters the kb and b0 parameters for new crosslink bonds according to the values prior to relaxation, their equilibrium values, and the ratio stage/max_stages.
 
         Let stage/max_stages be x, and 1/max_stages <= x <= 1. The spring constant for each
-        bond is multiplied by x and the distance is 1/x of the way from its maximum value to
+        bond is multiplied by x and the distance is x of the way from its maximum value to
         its equilibrium value.
 
         Args:
@@ -1339,6 +1287,7 @@ class Topology:
             stage (int): index of stage in the series of post-bond-formation relaxation
             max_stages (int): total number of relaxation stages for this iteration
             minimum_distance (float): minimum bond length allowed, overriding type-specific b0 if greater than 0
+            init_colname (str): column of bondsdf holding each bond's length before attenuation, defaults to 'initial_distance'
         """
         bdf = self.D['bonds']
         factor = (stage + 1) / max_stages
@@ -1352,7 +1301,6 @@ class Topology:
                 b0 = minimum_distance
             new_b0 = rij - factor * (rij - b0)
             new_kb = kb * factor
-            # logger.debug(f'bond attenuation target for {ai}-{aj}:\nb0 {b0:.5f} kb {kb:.2f}; using b0 {new_b0:.5f} kb {new_kb:.2f}')
             bdf.loc[(bdf['ai'] == ai) & (bdf['aj'] == aj), 'c0'] = new_b0
             bdf.loc[(bdf['ai'] == ai) & (bdf['aj'] == aj), 'c1'] = new_kb
 
@@ -1373,7 +1321,7 @@ class Topology:
         b0 = bdf.loc[(bdf['ai'] == ai) & (bdf['aj'] == aj), 'c0'].values[0]
         kb = bdf.loc[(bdf['ai'] == ai) & (bdf['aj'] == aj), 'c1'].values[0]
         if pd.isna(b0) or pd.isna(kb):
-            ''' no overrides for this bond, so take from types '''
+            # no overrides for this bond, so take from types
             it = adf.loc[adf['nr'] == ai, 'type'].values[0]
             jt = adf.loc[adf['nr'] == aj, 'type'].values[0]
             it, jt = typeorder((it, jt))
@@ -1393,23 +1341,3 @@ class Topology:
             c0, c1 = r.c0, r.c1
             bdf.loc[(bdf['ai'] == ai) & (bdf['aj'] == aj), 'c0'] = c0
             bdf.loc[(bdf['ai'] == ai) & (bdf['aj'] == aj), 'c1'] = c1
-
-    def attenuate_pair_parameters(self, pairsdf, stage, max_stages, draglimit_nm=0.3):
-        """Alters the kb and b0 parameters for new pre-crosslink pairs according to the values prior to dragging, the desired lower limit of interatomic distance, and the ratio stage/max_stages.
-
-        Args:
-            pairsdf (pandas.DataFrame): pairs dataframe (['ai'],['aj'],['initial_distance'])
-            stage (int): index of stage in the series of pre-bond-formation dragging
-            max_stages (int): total number of drag stages for this iteration
-            draglimit_nm (float): lower limit of interatomic distance requested from drag
-        """
-        pdf = self.D['pairs']
-        ess = 's' if pairsdf.shape[0] > 1 else ''
-        factor = (stage + 1) / max_stages
-        logger.debug(f'Attenuating {pairsdf.shape[0]} pair{ess} in stage {stage+1}/{max_stages}')
-        for b in pairsdf.itertuples():
-            ai, aj = idxorder((b.ai, b.aj))
-            b0 = b.initial_distance
-            kb = pdf.loc[(pdf['ai'] == ai) & (pdf['aj'] == aj), 'c1'].values[0]
-            pdf.loc[(pdf['ai'] == ai) & (pdf['aj'] == aj), 'c0'] = draglimit_nm - factor * (b0 - draglimit_nm)
-            pdf.loc[(pdf['ai'] == ai) & (pdf['aj'] == aj), 'c1'] = kb * factor

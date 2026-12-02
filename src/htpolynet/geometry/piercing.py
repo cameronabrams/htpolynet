@@ -11,7 +11,7 @@ is three reactive groups a search radius apart, and even a real ring puckers.
 
 **Image before you average.**  Every ring atom is brought into the same periodic image as
 an anchor atom before the centroid is taken.  A centroid of raw wrapped coordinates puts
-the centre of any boundary-straddling ring in the middle of the box and its triangle fan
+the center of any boundary-straddling ring in the middle of the box and its triangle fan
 across the whole cell, which reports a piercing for nearly everything nearby.  About 15%
 of rings straddle a boundary in a typical crosslinked system, so this is the normal case
 rather than a corner one: one detector written without it reported 212 piercings in an
@@ -69,7 +69,7 @@ def ring_frame(ring, positions, box):
     P = np.array([anchor + mic(np.asarray(positions[i], dtype=float) - anchor, box)
                   for i in ring])
     O = P.mean(axis=0)
-    # normal from the averaged cross products of successive centre-to-vertex vectors;
+    # normal from the averaged cross products of successive center-to-vertex vectors;
     # sign is arbitrary, which is fine because every use here takes an absolute angle
     V = P - O
     n = np.zeros(3)
@@ -90,8 +90,8 @@ def pierces_ring(ring, bond, positions, box):
         box (array-like): box diagonal, in nm
 
     Returns:
-        dict or None: ``point``, ``offset`` from the ring centre in nm, ``offset_frac``
-            of the ring radius, ``angle`` of the bond to the ring normal in degrees, and
+        dict or None: ``point``, ``offset`` from the ring center in nm, ``offset_frac``
+            of the ring radius, ``angle_from_normal`` of the bond to the ring normal in degrees, and
             ``length`` of the bond in nm
     """
     ai, aj = int(bond[0]), int(bond[1])

@@ -1,16 +1,25 @@
-"""
+"""Manages the data structure that keeps track of polymerized C-C bondchains.
 
-.. module:: chain
-   :synopsis: Manages data structure that keeps track of polymerized chains
-   
-.. moduleauthor: Cameron F. Abrams, <cfa22@drexel.edu>
-
+Author: Cameron F. Abrams <cfa22@drexel.edu>
 """
 import logging
 logger=logging.getLogger(__name__)
 
 class Chain:
+    """An ordered list of atom global indices, head first, joined by C-C bonds.
+
+    A chain starts as the two carbons of one former C=C double bond and grows as
+    chain-growth bonds join chains head to tail.  A chain whose head bonds to its
+    own tail is cyclic.
+    """
     def __init__(self,head=-1,tail=-1,idx=-1):
+        """Creates a chain from up to two atoms.
+
+        Args:
+            head (int): global index of the head atom; -1 for none
+            tail (int): global index of the tail atom; -1 for none
+            idx (int): this chain's index in its ChainManager
+        """
         self.idx_list=[]
         if head!=-1:
             self.idx_list.append(head)
@@ -19,54 +28,78 @@ class Chain:
         self.is_cyclic=False
         self.idx=idx
     def is_head(self,a):
+        """Returns True if atom a is the head of this (acyclic) chain."""
         return not self.is_cyclic and a==self.idx_list[0]
     def is_tail(self,a):
+        """Returns True if atom a is the tail of this (acyclic) chain."""
         return not self.is_cyclic and a==self.idx_list[-1]
     def merge(self,other):
+        """Appends other's atoms to this chain; the tail of self bonds to the head of other."""
         # tail of self bonds to head of other
         self.idx_list.extend(other.idx_list)
 
     def remap_idx(self,idx_mapper):
+        """Renumbers this chain's atoms through idx_mapper (old index -> new index)."""
         self.idx_list=[idx_mapper[x] for x in self.idx_list]
     def shift(self,shift):
+        """Adds shift to every atom index in this chain."""
         self.idx_list=[x+shift for x in self.idx_list]
 
 class ChainManager:
+    """Holds every C-C bondchain in a molecule or system and updates them as bonds form."""
     def __init__(self,**kwargs):
+        """Creates an empty ChainManager.
+
+        Args:
+            create_if_missing (bool): keyword; if True, a bond between two atoms that are in no
+                chain starts a new chain, defaults to False
+        """
         self.chains=[]
         self.create_if_missing=kwargs.get('create_if_missing',False)
 
     def chain_of(self,a):
+        """Returns the chain containing atom a, or None."""
         for c in self.chains:
             if a in c.idx_list:
                 return c
         return None
-    
+
     def new_chain(self,head,tail):
+        """Appends a new two-atom chain."""
         self.chains.append(Chain(head=head,tail=tail,idx=len(self.chains)))
 
     def mergechains(self,dst,src):
+        """Appends chain src to chain dst and removes src."""
         dst.merge(src)
         self.chains.remove(src)
         self.reindex()
 
     def injest_other(self,other):
+        """Takes in all chains of another ChainManager (whose indices should already be shifted)."""
         self.chains.extend(other.chains)
         self.reindex()
 
     def reindex(self):
+        """Renumbers the chains' idx attributes to match their list positions."""
         for i,c in enumerate(self.chains):
             c.idx=i
 
     def shift(self,shift):
+        """Adds shift to every atom index in every chain."""
         for c in self.chains:
             c.shift(shift)
 
     def remap(self,idx_mapper):
+        """Renumbers every chain's atoms through idx_mapper (old index -> new index)."""
         for c in self.chains:
             c.remap_idx(idx_mapper)
 
     def injest_bond(self,ai,aj):
+        """Updates the chains for a new bond between atoms ai and aj.
+
+        The bond may start a new chain (if create_if_missing), extend a chain by a
+        non-chain atom, close a chain into a cycle, or join two chains head to tail.
+        """
         ic=self.chain_of(ai)
         jc=self.chain_of(aj)
         if not ic and not jc:
@@ -107,10 +140,21 @@ class ChainManager:
             self.mergechains(ic,jc)
 
     def injest_bonds(self,bondlist):
+        """Calls :meth:`injest_bond` for each bond; each item's first two elements are the atom indices."""
         for b in bondlist:
             self.injest_bond(b[0],b[1])
 
     def to_dataframe(self,D,lidx_col='bondchain_idx',gidx_col='bondchain'):
+        """Writes chain membership into an atom dataframe, in place.
+
+        Every atom gets its chain index in gidx_col and its position in that chain in
+        lidx_col; atoms in no chain get -1 in both.
+
+        Args:
+            D (pandas.DataFrame): atom dataframe indexed so that row = globalIdx - 1
+            lidx_col (str): column for the position within the chain, defaults to 'bondchain_idx'
+            gidx_col (str): column for the chain index, defaults to 'bondchain'
+        """
         assert lidx_col in D and gidx_col in D,f'Dataframe missing column {lidx_col} or {gidx_col}'
         # wipe out df
         D[lidx_col]=[-1]*D.shape[0]
@@ -122,6 +166,13 @@ class ChainManager:
                 D.loc[df_idx,gidx_col]=gidx
 
     def from_dataframe(self,D,lidx_col='bondchain_idx',gidx_col='bondchain'):
+        """Rebuilds all chains from the columns :meth:`to_dataframe` writes, replacing any present.
+
+        Args:
+            D (pandas.DataFrame): atom dataframe indexed so that row = globalIdx - 1
+            lidx_col (str): column holding the position within the chain, defaults to 'bondchain_idx'
+            gidx_col (str): column holding the chain index, defaults to 'bondchain'
+        """
         # overwrites whole thing
         self.chains=[]
         heads=D[D[lidx_col]==0].index+1 # always!
@@ -142,6 +193,3 @@ class ChainManager:
                 acidx=old_idx.index(ac)
                 self.chains[acidx].idx_list.append(a)
             next_idx+=1
-
-
-    

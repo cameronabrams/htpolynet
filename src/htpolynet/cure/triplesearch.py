@@ -110,7 +110,7 @@ def candidate_triples(sites, positions, radius, box, same_molecule=False, same_r
     if sites.shape[0] < 3:
         return []
     box = np.asarray(box, dtype=float)
-    # a group's neighbourhood is judged on its acceptor, which is what the previous
+    # a group's neighborhood is judged on its acceptor, which is what the previous
     # group's donor has to reach
     acc = np.array([positions[int(x)] for x in sites['acceptor']])
     don = np.array([positions[int(x)] for x in sites['donor']])
@@ -161,13 +161,14 @@ def ring_threading_bonds(ring, positions, bonds_of, box, margin=0.3):
     """Existing bonds that pass through the loop a candidate ring would close.
 
     The loop is triangulated as a fan from its centroid rather than treated as a plane,
-    because at candidate time it is not a triazine yet -- it is three reactive groups up
+    because before closure it is not a triazine yet -- it can be three reactive groups up
     to a search radius apart, and markedly non-planar.
 
-    Testing it at this size is the right thing to do even though the ring ends up much
-    smaller.  Threading is topological: the closure ladder shrinks the loop continuously,
-    so a bond inside it stays inside and a bond outside cannot get in.  The test is
-    therefore asking the question at the moment the trap would be set.
+    It is called at two moments.  The authoritative one is after the closure ladder
+    (``RingController.reject_threaded``), when the loop is nearly ring-sized and what is
+    inside it is what the triazine will enclose.  The optional candidate-time screen
+    (:func:`drop_threaded`) asks the same question of the much larger unclosed loop;
+    since bonds move while the ladder contracts it, that answer is only a cheap guess.
 
     Args:
         ring (list): the six atoms of the prospective ring, in cyclic order
@@ -234,7 +235,8 @@ def rings_threaded_by(bond_pairs, ring_atom_lists, positions, box, margin=0.3):
         ring_atom_lists (iterable): existing rings, each a list of atoms in cyclic order
         positions (dict): global atom index -> position, in nm
         box (array-like): box diagonal, in nm
-        margin (float): how far beyond a ring's own radius to consider a bond, in nm
+        margin (float): how far beyond a ring's own radius to consider a bond, in nm; a
+            bond's near end is tested against the radius plus twice this margin
 
     Returns:
         set: (ring key, bond) pairs found threaded, where the ring key is its sorted

@@ -1,4 +1,4 @@
-"""Manages execution of AmberTools antechamber, parmchk2.
+"""Manages execution of AmberTools antechamber, parmchk2 and tleap, and conversion of the result by parmed.
 
 Author: Cameron F. Abrams <cfa22@drexel.edu>
 """
@@ -134,7 +134,7 @@ def GAFFParameterize(inputPrefix, outputPrefix, input_structure_format='mol2', a
         file.save(groOut, overwrite=True)
         file.save(topOut, parameters=itpOut, overwrite=True)
     except Exception as m:
-        logger.error('Unspecified parmed error')
+        logger.error(f'parmed could not convert {outputPrefix}-tleap.top/.crd to GROMACS format: {m}')
         raise parmed.exceptions.GromacsError(m) from m
 
     # Record what produced these parameters, so that a later run reusing them

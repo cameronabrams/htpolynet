@@ -5,7 +5,6 @@ Author: Cameron F. Abrams <cfa22@drexel.edu>
 import logging
 import os
 
-from collections import namedtuple
 from itertools import product
 
 import numpy as np
@@ -27,7 +26,7 @@ def insert_molecules(composition,boxSize,outName,inputs_dir='.',**kwargs):
         inputs_dir (str): directory to search for input structures, defaults to '.'
 
     Raises:
-        Exception: if gmx-insert molecules fails to insert the requested number of molecules
+        Exception: if gmx insert-molecules fails to insert the requested number of molecules
     """
     if type(boxSize)==int:
         boxSize=float(boxSize)
@@ -42,15 +41,12 @@ def insert_molecules(composition,boxSize,outName,inputs_dir='.',**kwargs):
         logger.info(f'insert-molecules: {num} {name}, seed {seed}')
         if os.path.isfile(f'{outName}.gro'):
             logger.debug(f'gmx insert-molecules inserts into existing {outName}.gro')
-            ''' final gro file exists; we must insert into it '''
+            # final gro file exists; we must insert into it
             out,err=run(f'{sw.gmx} {sw.gmx_options} insert-molecules -f {outName}.gro -ci {ci} -nmol {num} -o {outName} -box {box} -scale {scale} -seed {seed}')
         else:
-            ''' no final gro file yet; make it '''
+            # no final gro file yet; make it
             out,err=run(f'{sw.gmx} {sw.gmx_options} insert-molecules -ci {ci} -nmol {num} -o {outName} -box {box} -scale {scale} -seed {seed}')
         out+=err
-        # logger.debug(f'Output of "{sw.gmx} insert-molecules"')
-        # for ln in out.split('\n'):
-        #     logger.debug(ln)
         if 'Added' in out:
             outlines=out.split('\n')
             for ol in outlines:
@@ -309,16 +305,15 @@ def grompp_and_mdrun(gro='',top='',out='',mdp='',boxSize=[],single_molecule=Fals
         if option in kwargs and not option in mdrun_options:
             mdrun_options[option]=kwargs[option]
 
-    #tunepme=kwargs.get('tunepme','yes')
     if gro=='' or top=='' or out=='' or mdp=='':
         raise Exception('grompp_and_mdrun requires gro, top, out, and mdp filename prefixes.')
     infiles=[f'{gro}.gro',f'{top}.top',f'{mdp}.mdp']
-    assert all([os.path.exists(x) for x in infiles])
+    missing = [x for x in infiles if not os.path.exists(x)]
+    assert not missing, f'grompp_and_mdrun: input file(s) not found: {missing}'
     if len(boxSize)>0:
         logger.debug(f'Resizing to {boxSize}')
         box_str = ' '.join(f'{x:.8f}' for x in boxSize)
         run(f'{sw.gmx} {sw.gmx_options} editconf -f {gro}.gro -o {gro} -box {box_str}', quiet=quiet)
-    # nsteps=kwargs.get('nsteps',-2)
     mdpfile = seeded_mdp(f'{mdp}.mdp', f'{out}-seeded.mdp')
     try:
         _gout, _gerr = run(f'{sw.gmx} {sw.gmx_options} grompp -f {mdpfile} -c {gro}.gro -p {top}.top -o {out}.tpr -maxwarn {maxwarn}', quiet=quiet)
@@ -339,12 +334,9 @@ def grompp_and_mdrun(gro='',top='',out='',mdp='',boxSize=[],single_molecule=Fals
         run(f'{mdrun} ' + opts(deffnm=out, **mdrun_options), quiet=quiet, ignore_codes=ignore_codes)
     finally:
         report_lincs_warnings(f'{out}.log')
-    if os.path.exists(f'{out}.gro'):
-        pass
-        # logger.info(f'grompp_and_mdrun completed.  Check {gro}.gro.')
-    else:
-        logger.error(f'{sw.mdrun} ended prematurely; {out}.gro not found.')
-        raise Exception(f'{sw.mdrun} ended prematurely; {out}.gro not found.')
+    if not os.path.exists(f'{out}.gro'):
+        logger.error(f'{mdrun} ended prematurely; {out}.gro not found.')
+        raise Exception(f'{mdrun} ended prematurely; {out}.gro not found.')
 
 def get_energy_menu(edr,**kwargs):
     """Gets the menu provided by 'gmx energy' when applied to a particular edr file.
@@ -387,7 +379,7 @@ def gmx_energy_trace(edr,names=[],report_averages=False,keep_files=False,**kwarg
         pandas.DataFrame: dataframe of traces
     """
     assert os.path.exists(edr+'.edr'),f'Error: {edr}.edr not found'
-    assert len(names)>0,f'Nothing to plot'
+    assert len(names)>0,f'gmx_energy_trace: no quantities requested from {edr}.edr'
     xshift=kwargs.get('xshift',0)
     menu=get_energy_menu(edr)
     if not any([i in menu for i in names]):
@@ -429,41 +421,39 @@ def gromacs_distance(idf,gro,new_column_name='r',pfx='tmp',force_recalculate=Fal
         idf (pandas.DataFrame): dataframe of atom indexes in pairs ['ai','aj']
         gro (str): name of gromacs input file for 'gmx distance' to use
         new_column_name (str): name of column in idf where distances are stored, defaults to 'r'
-        force_recalculate (bool): flag to force calculation of distances even if a distance column exists in idf, defaults to False
-        keep_files (bool): flag indicating caller would like to keep the raw input and output files for gmx energy, defaults to False
+        pfx (str): basename for the scratch .ndx, .in and .xvg files, defaults to 'tmp'; replaced by a per-packet prefix when called in parallel
+        force_recalculate (bool): flag to force calculation of distances even if an 'r' column exists in idf, defaults to False
+        keep_files (bool): unused; the scratch files are always removed, defaults to False
 
     Returns:
-        numpy.ndarray: list of distances parallel to idf columns
+        pandas.DataFrame: idf with the distances added in column new_column_name
     """
     if type(idf)==tuple: # this is being called in parallel
         i,idf=idf # unpack index and actual data frame
         pfx=_fnames[i]
         logger.debug(f'packet {i} using fname {pfx}; dataframe size {idf.shape[0]}')
     npair=idf.shape[0]
-    # logger.debug(f'idf dtype {idf["ai"].dtype}')
     if npair==0 or ('r' in idf and not force_recalculate):
         return idf
-    ''' create the index file '''
+    # create the index file
     with open(f'{pfx}.ndx','w') as f:
         f.write('[ bonds-1 ]\n')
         idf[['ai','aj']].to_csv(f,sep=' ',header=False,index=False)
-        # logger.debug('wrote tmp.ndx')
-    ''' create the user-input file '''
+    # create the user-input file
     with open (f'{pfx}.in','w') as f:
         f.write('0\n\n')
     run(f'{sw.gmx} {sw.gmx_options} distance -f {gro} -n {pfx}.ndx -oall {pfx}.xvg -xvg none < {pfx}.in')
-    ''' read the xvg file that 'gmx distance' creates '''
+    # read the xvg file that 'gmx distance' creates
     with open (f'{pfx}.xvg','r') as f:
         datastr=f.read().split()
     datastr=datastr[1:]
-    # logger.debug(f'0 {datastr[0]} - {len(datastr)-1} {datastr[-1]}')
     data=np.array([float(x) for x in datastr])
     nd=len(data)
-    ''' clean up '''
+    # clean up
     os.remove(f'{pfx}.ndx')
     os.remove(f'{pfx}.in')
     os.remove(f'{pfx}.xvg')
-    ''' add the lengths back to the input dataframe '''
+    # add the lengths back to the input dataframe
     idf[new_column_name]=data
     assert npair==nd
     return idf
@@ -499,7 +489,6 @@ def mdp_modify(mdp_filename,opt_dict,new_filename=None,add_if_missing=True):
         add_if_missing (bool): flag indicating whether to insert key:value into mdp file if not already there, defaults to True
     """
     all_dict=mdp_to_dict(mdp_filename)
-    # logger.debug(f'mdp_modify: all_dict: {all_dict}')
     for k,v in opt_dict.items():
         if not k in all_dict:
             if add_if_missing:
@@ -511,28 +500,10 @@ def mdp_modify(mdp_filename,opt_dict,new_filename=None,add_if_missing=True):
         with open(new_filename,'w') as f:
             for k,v in all_dict.items():
                 f.write(f'{k} = {v}\n')
-        # logger.debug(f'wrote {new_filename}.')
     else:
         with open(mdp_filename,'w') as f:
             for k,v in all_dict.items():
                 f.write(f'{k} = {v}\n')
-        # logger.debug(f'wrote {mdp_filename}.')
-
-def gmx_traj_info(trr):
-    Result=namedtuple('gmx_check','nframes time')
-    out,err=run(f'{sw.gmx} {sw.gmx_options} check -f {trr}')
-    out+=err
-    for l in out.split('\n'):
-        tok=l.split()
-        if len(tok)==0:
-            continue
-        if tok[0]=='Step':
-            # print(tok)
-            nframes=int(tok[1])
-            ts_ps=float(tok[2])
-            break
-    result=Result(nframes,(nframes-1)*ts_ps)
-    return result
 
 def gmx_command(name,options={},console_in=''):
     cmdstr = f'{sw.gmx} {sw.gmx_options} {name} {opts(**options)}'

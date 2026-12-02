@@ -185,62 +185,6 @@ class TestBondTemplateEquality(unittest.TestCase):
         self.assertEqual(bt1, bt2)
 
 
-class TestBondTemplateIsReverseOf(unittest.TestCase):
-    """is_reverse_of() detects reversed-direction equivalence."""
-
-    def _asymmetric_bt(self, flip=False):
-        bt = _make_bt(
-            names               = ['N1', 'C1'],
-            resnames            = ['GLY', 'ALA'],
-            bystander_resnames  = [['SER'], ['THR']],
-            bystander_atomnames = [['CA'], ['CB']],
-            oneaway_resnames    = ['PRO', None],
-            oneaway_atomnames   = ['CD', None],
-        )
-        if flip:
-            bt.reverse()
-        return bt
-
-    def test_reversed_is_reverse_of_original(self):
-        original = self._asymmetric_bt()
-        reversed_bt = self._asymmetric_bt(flip=True)
-        self.assertTrue(reversed_bt.is_reverse_of(original))
-
-    def test_original_is_reverse_of_reversed(self):
-        original = self._asymmetric_bt()
-        reversed_bt = self._asymmetric_bt(flip=True)
-        self.assertTrue(original.is_reverse_of(reversed_bt))
-
-    def test_identical_is_not_reverse_of_itself_when_asymmetric(self):
-        bt = self._asymmetric_bt()
-        # bt is not its own reverse when the two ends differ
-        self.assertFalse(bt.is_reverse_of(bt))
-
-    def test_symmetric_bond_is_reverse_of_itself(self):
-        # symmetric: both ends identical
-        bt = _make_bt(
-            names               = ['C1', 'C1'],
-            resnames            = ['STY', 'STY'],
-            bystander_resnames  = [[], []],
-            bystander_atomnames = [[], []],
-            oneaway_resnames    = [None, None],
-            oneaway_atomnames   = [None, None],
-        )
-        self.assertTrue(bt.is_reverse_of(bt))
-
-    def test_is_reverse_of_does_not_mutate_other(self):
-        original = self._asymmetric_bt()
-        snapshot = deepcopy(original)
-        candidate = self._asymmetric_bt(flip=True)
-        candidate.is_reverse_of(original)
-        self.assertEqual(original, snapshot)
-
-    def test_unrelated_bond_is_not_reverse(self):
-        bt1 = _make_bt(names=['N1', 'C1'], resnames=['GLY', 'ALA'])
-        bt2 = _make_bt(names=['O1', 'S1'], resnames=['CYS', 'MET'])
-        self.assertFalse(bt1.is_reverse_of(bt2))
-
-
 class TestBondTemplateStr(unittest.TestCase):
     """__str__ includes key identifiers."""
 
@@ -396,13 +340,3 @@ class TestBondTemplateReactionBondParallelism(unittest.TestCase):
         rb.reverse()
         self.assertEqual(bt.names[0], 'C1')
         self.assertEqual(rb.idx[0], 20)
-
-    def test_bt_is_reverse_of_detects_same_flip_as_rb_reverse(self):
-        bt_fwd = _make_bt(
-            names=['N1', 'C1'], resnames=['GLY', 'ALA'],
-            bystander_resnames=[['SER'], []], bystander_atomnames=[['CA'], []],
-        )
-        bt_rev = deepcopy(bt_fwd)
-        bt_rev.reverse()
-        self.assertTrue(bt_rev.is_reverse_of(bt_fwd))
-        self.assertTrue(bt_fwd.is_reverse_of(bt_rev))

@@ -138,7 +138,9 @@ def _get_git_commit():
 
 
 def sw_setup():
-    """Checks that all required AmberTools executables are accessible and queries their version."""
+    """Probes the external toolchain: AmberTools executables and version, the gmx version
+    and GPU backend, visible GPUs, and the htpolynet commit; then builds the default
+    mdrun command strings."""
     global passes, versions, mdrun, mdrun_single_molecule
     cnf=[]
     passes=True
@@ -148,7 +150,8 @@ def sw_setup():
             passes=False
             cnf.append(c)
     if not passes:
-        print(f'It seems like you do not have an accessible installation of ambertools.')
+        print(f'It seems like you do not have an accessible installation of AmberTools: '
+              f'{", ".join(cnf)} not found on PATH.')
     _get_versions()
     _get_gmx_version()
     _detect_gpus()

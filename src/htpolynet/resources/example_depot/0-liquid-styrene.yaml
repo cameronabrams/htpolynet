@@ -30,7 +30,7 @@
 #
 # Cameron F. Abrams -- cfa22@drexel.edu
 
-Title: Liquid of Active Styrene Monomers
+Title: Liquid of Styrene Monomers
 gromacs:
   gmx: gmx
   gmx_options: -quiet -nobackup

@@ -45,8 +45,11 @@ class Matrix4:
             raise Exception(f'cannot parse arguments to Matrix4.__init__: {args}')
 
     def rot(self, degrees:float, axis:str):
-        """Apply a rotation around a Cartesian axis by a certain number of degrees;
-           right-hand rule applies
+        """Apply a rotation around a Cartesian axis by a certain number of degrees.
+
+        A positive angle turns points clockwise when viewed down the axis toward
+        the origin -- the opposite of the right-hand rule (``rot(90, 'z')`` maps
+        +x to -y).  Callers rely on this sense; do not "fix" it here.
         """
         assert axis in 'xyz'
         ca = np.cos(degrees * np.pi / 180.0)

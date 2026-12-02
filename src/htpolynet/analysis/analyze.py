@@ -47,7 +47,6 @@ class Analyze:
         logger.debug(f'analyze stage {p}')
         for rk in self.required_keys:
             assert rk in p, f'Error: no {rk} value found'
-        # logger.info(f'do {p}')
         # if a gromacs dict is passed in, assume this overrides the one read in from the file
         if gromacs_dict:
             software.set_gmx_preferences(gromacs_dict)
@@ -143,19 +142,21 @@ class AnalyzeFFV(Analyze):
 
 
 class AnalyzeConfiguration:
-    """ handles reading and parsing an analysis input config file.
-        Config file format
-        
-        - { key1: {<paramdict>}}
-        - { key2: {<paramdict>}} 
-        
-        ...
+    """Handles reading and parsing an analysis input config file.
 
-        The config file is a list of single-element dictionaries, whose single keyword
-        indicates the type of analysis to be run; analyses are run in the order
-        they appear in the config file.
-        
-        """
+    The config file is a list of dictionaries, one per analysis, run in the
+    order they appear::
+
+        - command: freevolume
+          subdir: analyze/freevolume
+          options: {s: equilibrate.tpr, f: equilibrate.trr}
+        - command: density
+          ...
+
+    Each record's ``command`` names the ``gmx`` subcommand; ``density`` and
+    ``freevolume`` have predefined defaults, and any other command runs with
+    only what the record gives.
+    """
     default_class=Analyze
     predefined_classes={'density':AnalyzeDensity,'freevolume':AnalyzeFFV}
     def __init__(self):
@@ -165,17 +166,17 @@ class AnalyzeConfiguration:
 
     @classmethod
     def read(cls,filename,parse=True,**kwargs):
-        """Generates a new PostsimConfiguration object by reading in the JSON or YAML file indicated by filename.
+        """Generates a new AnalyzeConfiguration object by reading in the JSON or YAML file indicated by filename.
 
         Args:
-            filename (str): name of file from which to read new PostsimConfiguration object
+            filename (str): name of file from which to read new AnalyzeConfiguration object
             parse (bool): if True, parse the input configuration file, defaults to True
 
         Raises:
             Exception: if extension of filename is not '.json' or '.yaml' or '.yml'
 
         Returns:
-            PostsimConfiguration: a new PostsimConfiguration object
+            AnalyzeConfiguration: a new AnalyzeConfiguration object
         """
         basename,extension=os.path.splitext(filename)
         if extension=='.json':
@@ -187,14 +188,14 @@ class AnalyzeConfiguration:
 
     @classmethod
     def _read_json(cls,filename,parse=True,**kwargs):
-        """Creates a new PostsimConfiguration object by reading from JSON input.
+        """Creates a new AnalyzeConfiguration object by reading from JSON input.
 
         Args:
             filename (str): name of JSON file
             parse (bool): if True, parse the JSON data, defaults to True
 
         Returns:
-            PostsimConfiguration: a new PostsimConfiguration object
+            AnalyzeConfiguration: a new AnalyzeConfiguration object
         """
         inst=cls()
         inst.cfgFile=filename
@@ -206,14 +207,14 @@ class AnalyzeConfiguration:
 
     @classmethod
     def _read_yaml(cls,filename,parse=True,**kwargs):
-        """Creates a new PostsimConfiguration object by reading from YAML input.
+        """Creates a new AnalyzeConfiguration object by reading from YAML input.
 
         Args:
             filename (str): name of YAML file
             parse (bool): if True, parse the YAML data, defaults to True
 
         Returns:
-            PostsimConfiguration: a new PostsimConfiguration object
+            AnalyzeConfiguration: a new AnalyzeConfiguration object
         """
         inst=cls()
         inst.cfgFile=filename
@@ -224,7 +225,7 @@ class AnalyzeConfiguration:
         return inst
 
     def parse(self,**kwargs):
-        """Parses a PostsimConfiguration file to build the list of stages to run."""
+        """Parses a AnalyzeConfiguration file to build the list of stages to run."""
         for content in self.baselist:
             analysistype=content['command']
             if analysistype in self.predefined_classes:

@@ -4,7 +4,6 @@ Author: Cameron F. Abrams <cfa22@drexel.edu>
 """
 import logging
 import os
-import shutil
 
 import yaml
 
@@ -41,18 +40,6 @@ from ..utils import checkpoint as cp
 from ..utils.stringthings import my_logger
 
 logger = logging.getLogger(__name__)
-
-def logrotate(filename):
-    """Renames any existing log file with name 'filename' using a pattern that prevents overwriting any old logs.
-
-    Args:
-        filename (str): name of log file
-    """
-    if os.path.exists(filename):
-        n = 1
-        while os.path.exists(f'#{n}#{filename}'):
-            n += 1
-        shutil.copyfile(filename, f'#{n}#{filename}')
 
 _directives=['ps','nsteps','ncycles']
 def _nonempty_directives(dirlist):
@@ -112,7 +99,7 @@ def initial_box_size(densification_dict, mass_kg):
 
 
 class Runtime:
-    """ Runtime class manages all aspects of a system build using HTPolyNet.
+    """Manages all aspects of a system build using HTPolyNet.
     """
     default_edict={ 'ensemble': 'npt', 'temperature': 300, 'pressure': 10, 'ps': 200, 'nsteps': -2, 'repeat': 0 }
     runtime_defaults={
@@ -499,11 +486,6 @@ class Runtime:
                 for b in M.bond_templates:
                     logger.debug(f'   {str(b)}')
 
-        for k,v in self.cfg.constituents.items():
-            relaxdict=v.get('relax',{})
-            if relaxdict:
-                self.molecules[k].relax(relaxdict)
-
     @cp.enableCheckpoint
     def do_initialization(self,inpfnm='init'):
         """Manages creation of the global system topology file and the execution of 'gmx insert-molecules' to create the initial simulation box.
@@ -576,7 +558,7 @@ class Runtime:
         MD=self.molecules
         gromacs_dict=self.cfg.gromacs
         pfs.go_proj()
-        ''' read cure state or initialize new cure '''
+        # read cure state or initialize new cure
         cc.chain_manager=self.chain_manager
         if os.path.exists(f'{pfs.Dirs.systems}/cure_state.yaml'):
             cc.state=CureState.from_yaml(f'{pfs.Dirs.systems}/cure_state.yaml')
@@ -590,7 +572,7 @@ class Runtime:
         if cure_finished: 
             logger.debug('cure finished even before loop')
             return
-        ''' perform CURE iterations '''
+        # perform CURE iterations
         logger.info(f'Attempting to form {cc.state.desired_nxlinkbonds} bonds')
         while not cure_finished:
             pfs.go_to(pfs.Dirs.systems_iter(cc.state.iter))
@@ -603,7 +585,7 @@ class Runtime:
         if short:
             logger.warning(short)
         cc.check_iterations_vs_functionality(TC,RL,MD)
-        ''' perform capping if necessary '''
+        # perform capping if necessary
         my_logger(f'Capping begins',logger.info)
         pfs.go_to(pfs.Dirs.systems_capping)
         with profiling.stage('capping'):
@@ -619,9 +601,13 @@ class Runtime:
     def _ring_recipe(self, R):
         """Works out what the ring search needs from one ring-closing reaction.
 
+        Args:
+            R (Reaction): the ring-closing reaction
+
         Returns:
             tuple: (residue name, ((donor, acceptor), ...), template Molecule,
-                [template resid per reactant])
+                [template resid per reactant], {group label: {template name: name}},
+                set of template atom names to splice, or None to splice whole residues)
         """
         names = set(R.reactants.values())
         if len(names) != 1:
@@ -831,7 +817,7 @@ class Runtime:
         TC.write_gro('repaired.gro')
         TC.write_top('repaired.top')
         TC.write_tpx('repaired.tpx')
-        # Relocated -C#N groups can land close to neighbouring atoms;
+        # Relocated -C#N groups can land close to neighboring atoms;
         # a steepest-descent minimization plus a short, soft NVT settle
         # is needed before the postcure MD ensemble can take over.
         if n_repaired:
@@ -1064,7 +1050,7 @@ class Runtime:
             logger.warning(f'Could not write {result_name}.viz.psf: {e}')
 
     def do_workflow(self,**kwargs):
-        """do_workflow manages runtime for one entire system-build workflow
+        """Manages runtime for one entire system-build workflow.
         """
         force_parameterization=kwargs.get('force_parameterization',False)
         force_checkin=kwargs.get('force_checkin',False)
@@ -1335,7 +1321,7 @@ class Runtime:
             else:
                 M.origin='previously parameterized'
 
-        ''' Generate any stereoisomers and/or conformers '''
+        # generate any stereoisomers and/or conformers
         M.generate_stereoisomers()
         M.generate_conformers()
 
@@ -1387,13 +1373,12 @@ class Runtime:
             inpfnm (str): input file basename, defaults to 'init'
 
         Returns:
-            str: name of top file
+            tuple: names of the top and tpx files
         """
-        # if cp.passed('initialize_topology'): return
         if os.path.isfile(f'{inpfnm}.top'):
             logger.debug(f'{inpfnm}.top already exists in {pfs.cwd()} but we will rebuild it anyway!')
 
-        ''' for each monomer named in the cfg, either parameterize it or fetch its parameterization '''
+        # merge N copies of each constituent's topology into the global topology
         TC=self.TopoCoord
         already_merged=[]
         for item in self.cfg.initial_composition:
@@ -1417,7 +1402,7 @@ class Runtime:
         return f'{inpfnm}.top',f'{inpfnm}.tpx'
 
     def _initialize_coordinates(self,inpfnm='init'):
-        """Builds initial top and gro files for initial liquid simulation.
+        """Builds the initial gro and grx files for the initial liquid simulation.
 
         Args:
             inpfnm (str): input file basename, defaults to 'init'
@@ -1442,7 +1427,7 @@ class Runtime:
                     c_togromacs.update({u:1 for u in seeding.sample('conformers',M.conformers,tc)})
                 else:
                     q,r=divmod(tc,nconf)
-                    logger.debug(f'divmod({nconf},{tc}) gives {q}, {r}')
+                    logger.debug(f'divmod({tc},{nconf}) gives {q}, {r}')
                     c_togromacs.update({u:q for u in M.conformers})
                     k=0
                     while r:
@@ -1452,7 +1437,7 @@ class Runtime:
                 for gro in M.conformers:
                     pfs.checkout(f'{pfs.Dirs.molecules_parameterized}/{gro}.gro',altpath=[pfs.subpath(pfs.Dirs.molecules)])        
             else:
-                ''' assuming racemic mixture of any stereoisomers '''
+                # assuming racemic mixture of any stereoisomers
                 total_isomers=len(M.stereoisomers)+1
                 count_per_isomer=tc//total_isomers
                 leftovers=tc%total_isomers

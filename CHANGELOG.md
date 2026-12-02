@@ -56,6 +56,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the first node of the whole graph, and the longest bridge length was dropped
   from the histogram.  It now refuses a graph that has no `GMA`, since the
   crosslinker name is still fixed to example 2's.
+- **Docstrings, schema help and comments were checked against the code, and
+  corrected.**  About 60 docstrings, schema help texts and
+  comments that described removed or different behavior are corrected (among them:
+  the cap search radius grows up to 512x, not 10x; `rot()`'s sense of rotation; the
+  analyze config format), `resources/README.md` describes the real library layout,
+  example 2's comments match its SMILES, and British spellings are American.
 - **The shipped Claude skill gave `postsim`, `analyze` and `plots post` command
   lines that do not parse.**  A test now parses every command in it.
 - **Postcure annealing given in `nsteps` raised TypeError.**
@@ -68,6 +74,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cure forms no longer draws "No bonds will be formed" every cure iteration; the
   obabel-conformer minimization check now works; `analyze` no longer prints each
   stage to stdout; a few log lines named the wrong atom or file.
+
+### Removed
+
+- About 1,000 lines of dead code: 34 functions, methods and classes that nothing
+  called (some of them broken, such as `Coordinates.pierces`, which called methods
+  that do not exist), the unreachable `constituents.<name>.relax` path and
+  `Molecule.relax`, about 450 lines of commented-out code, and 17 unused imports.
+  Nothing a config or the CLI could reach is affected.
+
+### Added
+
+- Class and method docstrings for `BondTemplate`, `ReactionBond`, `Molecule`,
+  `CureState`, `CureController`, `Reaction`, `Chain` and `ChainManager`, whose API
+  pages were empty, and for about 25 undocumented public methods;
+  `htpolynet.utils.convergence` is in the API reference.
 
 ## [2.19.0] - 2026-12-02
 

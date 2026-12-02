@@ -12,12 +12,11 @@ import pandas as pd
 from ..geometry.bondlist import Bondlist
 from ..geometry.linkcell import Linkcell
 from ..geometry.matrix4 import Matrix4
-from ..geometry.ring import Ring, Segment
 from ..io import gro as _gro_io
 from ..io import mol2 as _mol2_io
 from ..io import pdb as _pdb_io
-from ..io.gro import GRX_ATTRIBUTES, GRX_GLOBALLY_UNIQUE, GRX_UNSET_DEFAULTS
-from ..utils.dataframetools import get_rows_w_attribute, set_row_attribute, set_rows_attributes_from_dict
+from ..io.gro import GRX_ATTRIBUTES
+from ..utils.dataframetools import get_rows_w_attribute, set_row_attribute
 
 logger = logging.getLogger(__name__)
 
@@ -151,6 +150,11 @@ class Coordinates:
         return inst
 
     def claim_parent(self, parent):
+        """Records the TopoCoord that owns these coordinates; the link-cell setup reads its rings.
+
+        Args:
+            parent (TopoCoord): the owning TopoCoord
+        """
         self.parent = parent
 
     def set_box(self, box: np.ndarray):
@@ -219,32 +223,6 @@ class Coordinates:
         ROP = self.mic(O - P, pbc)
         PCPI = O - ROP
         return PCPI
-
-    def pierces(self, B: pd.DataFrame, C: pd.DataFrame, pbc):
-        """Determines whether or not bond represented by two points in B pierces ring represented by N points in C.
-
-        Args:
-            B (pd.DataFrame): two points defining a bond
-            C (pd.DataFrame): N points defining a ring
-            pbc (list): periodic boundary condition flags, one per dimension
-
-        Returns:
-            bool: True if ring is pierced
-        """
-        BC = np.array(B[['posX', 'posY', 'posZ']])
-        CC = np.array(C[['posX', 'posY', 'posZ']])
-        # get both atoms in bond into CPI
-        # get all atoms in ring into CPI (but not necessarily wrt bond)
-        CC[1:] = np.array([self.unwrap(c, CC[0], pbc) for c in CC[1:]])
-        BC[0] = self.unwrap(BC[0], CC[0], pbc)
-        BC[1] = self.unwrap(BC[1], BC[0], pbc)
-        B[['posX', 'posY', 'posZ']] = BC
-        C[['posX', 'posY', 'posZ']] = CC
-        S = Segment(BC)
-        R = Ring(CC)
-        R.analyze()
-        do_it, point = R.segint(S)
-        return do_it
 
     def linkcell_initialize(self, cutoff=0.0, populate=True, force_repopulate=False, save=True):
         """Initializes the link-cell structure for ring-pierce testing.
@@ -409,31 +387,6 @@ class Coordinates:
         """
         self.A[attribute] = srs
 
-    def atomcount(self):
-        """Returns the number of atoms in the Coordinates object.
-
-        Returns:
-            int: number of atoms
-        """
-        return self.N
-
-    def show_z_report(self):
-        """Generates a text-based histogram of atom z-values (0-3), keyed by resname:atomname."""
-        zhists = {}
-        for r in self.A.itertuples():
-            n = r.atomName
-            nn = r.resName
-            k = f'{nn}:{n}'
-            z = r.z
-            if not k in zhists:
-                zhists[k] = np.zeros(4).astype(int)
-            zhists[k][z] += 1
-        for n in zhists:
-            if any([zhists[n][i] > 0 for i in range(1, 4)]):
-                logger.debug(f'Z-hist for {n} atoms:')
-                for i in range(4):
-                    logger.debug(f'{i:>5d} ({zhists[n][i]:>6d}): ' + '*' * (zhists[n][i] // 10))
-
     def return_bond_lengths(self, bdf):
         """Returns an ordered list of bond lengths for bonds in bdf.
 
@@ -527,7 +480,8 @@ class Coordinates:
         """Checks that all atom positions fit within the designated box.
 
         Returns:
-            tuple(bool, bool): True,True if both lower-leftmost and upper-rightmost points are within the box
+            tuple: two boolean arrays, (lower-leftmost < box) and (upper-rightmost > box), per dimension;
+                the second is True where atoms extend past the box
         """
         mm, MM = self.minmax()
         bb = self.box.diagonal()
@@ -587,14 +541,12 @@ class Coordinates:
         """Deletes atoms whose global indices appear in idx.
 
         If reindex is True, global indices are recalculated to be sequential starting at 1
-        with no gaps, and two new columns are added: 'oldGlobalIdx' (pre-deletion indices)
-        and 'globalIdxShift' (change from old to new index for each atom).
+        with no gaps, and the atom indices in the mol2 bonds are remapped to match.
 
         Args:
             idx (list): atom indexes to delete, defaults to []
             reindex (bool): reindex remaining atoms, defaults to True
         """
-        # logger.debug(f'Coordinates:delete_atoms {idx}')
         adf = self.A
         indexes_to_drop = adf[adf.globalIdx.isin(idx)].index
         indexes_to_keep = set(range(adf.shape[0])) - set(indexes_to_drop)
@@ -605,7 +557,7 @@ class Coordinates:
             adf['globalIdx'] = adf.index + 1
             mapper = {k: v for k, v in zip(oldGI, adf['globalIdx'])}
         self.N -= len(idx)
-        ''' delete appropriate bonds '''
+        # delete appropriate bonds
         if not self.mol2_bonds.empty:
             d = self.mol2_bonds
             indexes_to_drop = d[(d.ai.isin(idx)) | (d.aj.isin(idx))].index

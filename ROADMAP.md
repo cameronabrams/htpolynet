@@ -2183,6 +2183,94 @@ Coverage as of the last measurement: **38.8%** overall.
   what they changed; asking them could show what users need that is missing.
   All three quotes are in the library's findings files.
 
+### From the 2026-12-02 codebase audit: features a user would expect
+
+Found by a read-only review of the CLI, schema, docs and code against what a
+careful user of a network builder would look for; none was on this ROADMAP
+before.  The cheap ones are marked; the "build" items share one design and
+should be done together.
+
+- **A short cure still exits 0.**  Since 2.19.x it warns with the conversion
+  reached, the target, and which limit stopped it (`CureController.shortfall`).
+  Whether that should also be a nonzero exit, or a flag in a results file, is a
+  decision: sweeps and SLURM arrays only see the exit status.  Small.
+
+- **No machine-readable result for a finished build.**  `save_data` writes
+  gro/top/tpx/grx, `seed.txt` and the viz files; the final bond conversion,
+  density, atom count, box, net charge and unreacted-monomer counts exist only in
+  the log.  A `final-results/summary.yaml` written beside them would answer "what
+  did I get?" without parsing a log, and is the natural place for the build
+  manifest (versions, config hash, seed) proposed under "Nothing durable records
+  that a build reused parameterizations".  Small to medium.
+
+- **The config and the diagnostic log are not kept with the project.**  `-diag`
+  defaults to `htpolynet_runtime_diagnostics.log` in the base directory, and
+  nothing copies the config into `proj-N`.  So a log is not tied to its project,
+  two concurrent runs in one base directory write the same log (the user guide
+  calls replicates "just repeated invocations"), and `-proj next` has a
+  check-then-create race between them.  Writing the log into `proj-N` and copying
+  the config there fixes the first two; `os.mkdir` without the pre-check (retry on
+  FileExistsError) fixes the race.  Small.
+
+- **`postsim`, `analyze` and `plots` write no log file, and Tg reaches only the
+  console.**  Each calls `setup_logging` without `diag`, although `--loglevel`
+  says it sets the diagnostic file's level.  `plots post` writes the ladder CSVs
+  and `E-fits.csv` but no file holding the Tg values (crossing, per-build mean and
+  s.d.).  A `tg.csv` and a log per subcommand.  Small.
+
+- **`htpolynet --version` fails** ("the following arguments are required");
+  only `info` and the banner show the version.  Small.
+
+- **`postsim` and `analyze` configs are not validated.**  An unknown key is now a
+  warning (2.19.x) instead of an INFO line, but the default still runs.  They
+  should go through ycleptic schemas like `run` configs do.  Small to medium.
+
+- **Reusing a `-proj` name resumes from its checkpoint without `-restart`.**
+  For an existing named directory `do_workflow` reads the checkpoint and
+  `do_cure` resumes from `cure_state.yaml` whatever the flag says, without the
+  EXPERIMENTAL warning or any check that the config is unchanged.  Read from the
+  code, not run.  Either refuse an existing directory without `-restart`, or say
+  loudly that it is resuming.  Small.
+
+- **No network characterization beyond bond conversion.**  Gel and sol fraction
+  (by mass), crosslink density, molecular weight between crosslinks, dangling-end
+  fraction and cycle rank are the numbers a reviewer asks for; `plots build -c`
+  gives cluster sizes in molecules, and `plots build -n` (`mwbxl`) is fixed to
+  example 2's GMA/STY names.  The connectivity graph is already built for those
+  plots.  Medium.
+
+- **No export beyond GROMACS.**  ParmEd is already a runtime dependency, so Amber
+  prmtop/inpcrd, CHARMM PSF and PDB/mmCIF from `final.top`/`final.gro` are nearly
+  free; LAMMPS data files are more work.  Small (ParmEd formats) to medium.
+
+- **The Tg ladder's two slopes are computed and discarded.**  `compute_tg` fits
+  glassy and rubbery lines; their slopes give the volumetric thermal expansion
+  coefficient above and below Tg, which `plots post` could report beside Tg.  The
+  deform stage traces only Box-X and Pres-XX, so no Poisson ratio; there is no
+  bulk modulus.  Small (CTE) to medium.
+
+- **`postsim` cannot resume.**  Every stage reruns from its inputs, with no
+  `-cpi`; a walltime kill partway through a 141-rung ladder loses all of it,
+  which is why htpolynet-sweep splits ladders across jobs.  Medium.
+
+- **No control over disk use.**  `drag-*.mdp`/`relax-*.mdp` write full-precision
+  `.trr` frames every 50 steps in every cure iteration and nothing removes them;
+  the user guide says nothing about disk.  A `--keep-trajectories` (default off
+  for iteration subdirectories) or an `nstxout: 0` default would bound it.
+  Small to medium.
+
+- **No cure progress or ETA.**  The per-iteration line gives conversion only;
+  iterations-so-far versus `max_iterations`, bonds per iteration and wall time
+  per iteration would give an estimate.  Small.
+
+- **No property-versus-conversion series from one build.**  Tg or E against
+  conversion needs N independent builds today; snapshots at chosen conversions,
+  or continuing a finished build to a higher target, would give it from one.
+  Medium to large.
+
+- **No documented Python API.**  `Runtime` depends on global `pfs_setup` state and
+  nothing in the docs shows `import htpolynet`.  Medium.
+
 ## Example depot
 
 - **Example 6's postcure anneal peaks too close to *T*:sub:`g` to relax the

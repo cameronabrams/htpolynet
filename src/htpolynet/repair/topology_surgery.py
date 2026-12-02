@@ -92,24 +92,6 @@ def delete_bonds(TC, pairs):
     return counts
 
 
-def set_bond_order(TC, ai, aj, order):
-    """Set the bond-order (funct) for an existing bond.  Caller is responsible
-    for refreshing parameters via reset_override_from_type if atom types
-    changed."""
-    bonds = TC.Topology.D['bonds']
-    lo, hi = min(int(ai), int(aj)), max(int(ai), int(aj))
-    a, b = bonds['ai'].to_numpy(), bonds['aj'].to_numpy()
-    lo_col = np.minimum(a, b)
-    hi_col = np.maximum(a, b)
-    mask = (lo_col == lo) & (hi_col == hi)
-    n = int(mask.sum())
-    if n == 0:
-        logger.debug(f'set_bond_order: no bond between {ai} and {aj}')
-        return False
-    bonds.loc[mask, 'funct'] = int(order)
-    return True
-
-
 def set_atom_attributes(TC, idx, **attrs):
     """Update one atom's coord-side (gro) and topology-side (top) attributes.
 
@@ -190,7 +172,7 @@ def neutralize_touched_fragments(TC, touched, tol=1e-6):
     Args:
         TC: TopoCoord, after all atom deletions
         touched (Iterable[int]): current global indices of the atoms whose
-            charges the repair set, or whose bonded neighbours it deleted
+            charges the repair set, or whose bonded neighbors it deleted
         tol (float): excess charge below which a component is left as is
 
     Returns:
@@ -296,16 +278,6 @@ def _fix_atom_index_dtypes(TC):
                     d = d.dropna(subset=[c]).reset_index(drop=True)
                     TC.Topology.D[section] = d
                 d[c] = d[c].astype(int)
-
-
-def find_atoms(TC, **filters):
-    """Return globalIdx list of atoms matching the given (column == value)
-    filters.  Convenience wrapper around the Coordinates dataframe."""
-    A = TC.Coordinates.A
-    mask = pd.Series([True] * len(A), index=A.index)
-    for col, val in filters.items():
-        mask &= (A[col] == val)
-    return A.loc[mask, 'globalIdx'].astype(int).tolist()
 
 
 def get_attr(TC, idx, col):

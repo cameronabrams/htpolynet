@@ -29,8 +29,8 @@
 # That was NOT true in ycleptic 2.4.0, where an omitted required list was
 # quietly filled with `[]`: the declarations were inert and a config missing one
 # validated, then failed deeper in htpolynet.  Found here by a negative test
-# that passed when it should have failed, reported, and fixed in **2.4.1** --
-# which is why the pin in pyproject.toml is >=2.4.1 and not >=2.4.0.
+# that passed when it should have failed, reported, and fixed in **2.4.1**.
+# pyproject.toml now floors ycleptic at 2.4.4 (see above), which covers it.
 
 docs:
   title: htpolynet run configuration
@@ -142,7 +142,7 @@ attributes:
     type: list                # empty default; append and replace are identical here
     text: >
       Deprecated top-level spelling of `GAFF.resolve_type_discrepancies`.
-      Both are read (core/runtime.py:326), with the GAFF-scoped one winning.
+      Both are read (`Runtime.generate_molecules`), with the GAFF-scoped one winning.
       Declared here only so existing configs keep validating; prefer the
       GAFF-scoped form.
 
@@ -169,7 +169,8 @@ attributes:
         type: str
         text: >
           SMILES for in-config monomer generation.  htpolynet runs obabel, or
-          RDKit when the string uses `[*:N]` atom-mapping tokens, to
+          RDKit when the string uses `[*:N]` atom-mapping tokens and
+          `reactive_atoms` is given, to
           materialize lib/molecules/inputs/NAME.mol2 before parameterization.
       - name: reactive_atoms
         type: dict
@@ -179,7 +180,7 @@ attributes:
         text: >
           Map from a SMILES atom-map label to an atom name, for the RDKit
           path; pairs with a `smiles` that uses `[*:N]` tokens.  Declared
-          `required: false` because `external/smiles_input.py:60` selects the
+          `required: false` because `_generate` in `external/smiles_input.py` selects the
           RDKit path on this key being *present*; an injected empty map would
           take that path with nothing in it.
       - name: activate
@@ -215,7 +216,7 @@ attributes:
         text: >
           Map from 1-based mol2 index to atom name, applied after obabel
           writes the mol2; pairs with a `smiles` on the obabel path.  Declared
-          `required: false` because `external/smiles_input.py:66` raises a
+          `required: false` because `_generate` in `external/smiles_input.py` raises a
           helpful error when it is absent; an injected empty map would bypass
           that and silently produce wrongly-named atoms.
       - name: stereocenters
@@ -1111,7 +1112,7 @@ attributes:
         type: float
         text: >
           Radius in nm within which a transferred fragment looks for an
-          unreacted bridge.  Expanded up to 10x on a miss, then falls back to
+          unreacted bridge.  Doubled up to 9 times (512x) on a miss, then falls back to
           the global nearest.
         default: 0.6
       - name: cap_min_clearance
@@ -1125,8 +1126,6 @@ attributes:
     type: list
     text: >
       Every reaction needed to build the constituents and to cure the system.
-      Today an unrecognized key here is discarded with a debug-level message
-      from `Reaction.__init__`, so a typo is effectively silent.
     value_attributes:
       - name: name
         type: str

@@ -13,10 +13,8 @@ final batched deletion of sacrificial H atoms; intermediate phases edit
 bonds, atom attributes, and residue tags only.
 """
 import logging
-from collections import defaultdict
 
 import numpy as np
-import pandas as pd
 
 from . import topology_surgery as ts
 
@@ -273,7 +271,7 @@ def _placement_neighbors(o_xyz, background, background_idx, box,
 
 
 def _clearance(c_xyz, n_xyz, neighbors, box):
-    """Smallest distance from either cap atom to any neighbouring atom.
+    """Smallest distance from either cap atom to any neighboring atom.
 
     Args:
         c_xyz (numpy.ndarray): position of the cap carbon
@@ -282,7 +280,7 @@ def _clearance(c_xyz, n_xyz, neighbors, box):
         box (numpy.ndarray): orthorhombic box lengths, for minimum image
 
     Returns:
-        float: the smallest such distance in nm, or inf if there are no neighbours
+        float: the smallest such distance in nm, or inf if there are no neighbors
     """
     if neighbors is None or len(neighbors) == 0:
         return float('inf')
@@ -479,7 +477,7 @@ def triazine_to_cyanate_cap(TC, moldict, spec, reactions):
         moldict: MoleculeDict including the linked-product template that
             describes a fully repaired BPA-O-C#N cap (looked up by the
             ``cap_template`` name in spec, with symmetry siblings auto-tried).
-        spec: dict from postcure_repair config (see example 6 YAML).
+        spec: dict from the postcure_repair config (see its entry in schema/base.yaml; no shipped example uses it since 2.15.0).
         reactions: ReactionList (currently unused; reserved for cross-checks).
 
     Returns:
@@ -610,14 +608,14 @@ def triazine_to_cyanate_cap(TC, moldict, spec, reactions):
     #
     # This is the phase that fails catastrophically when it fails at all.  A
     # cap dropped blindly along the old O-H vector can land on top of a
-    # neighbour, and the resulting step-0 Lennard-Jones term -- of order 1e15
+    # neighbor, and the resulting step-0 Lennard-Jones term -- of order 1e15
     # kJ/mol -- is not something the following minimization recovers from.
     # The count of caps to place here is an identity, (total reactive sites -
     # bonds formed), so it rises as conversion falls: a low-conversion build
     # places hundreds and is where this has been seen to kill runs.
     #
-    # So each cap is placed against its local neighbourhood, and every cap
-    # already placed is part of the neighbourhood the next one sees.
+    # So each cap is placed against its local neighborhood, and every cap
+    # already placed is part of the neighborhood the next one sees.
     free_records = [rec for rec in cap_records if rec['free']]
     placements = []
     placement_summary = None
@@ -763,7 +761,7 @@ def _greedy_match(TC, free_caps, unreacted_o, search_radius):
 
     Iterates free caps in order, each grabs the closest still-unmatched
     bridge-O within ``search_radius``; on a miss, the radius is expanded
-    by a factor of 2 each retry up to 10x; final fallback is the globally
+    by a factor of 2 on each retry, up to 9 times (512x); final fallback is the globally
     nearest still-unmatched bridge-O.
 
     Returns dict keyed by id(cap dict) -> bridge-O globalIdx.

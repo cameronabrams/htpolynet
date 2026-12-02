@@ -9,11 +9,10 @@ Author: Cameron F. Abrams <cfa22@drexel.edu>
 import logging
 from collections import defaultdict
 
-import numpy as np
 import pandas as pd
 
 from ..geometry.bondlist import Bondlist
-from ..io.mol2 import MOL2_ATOM_ATTRIBUTES, MOL2_BOND_ATTRIBUTES, MOL2_BOND_TYPES
+from ..io.mol2 import MOL2_BOND_ATTRIBUTES, MOL2_BOND_TYPES
 
 logger = logging.getLogger(__name__)
 

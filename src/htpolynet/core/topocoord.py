@@ -60,8 +60,6 @@ class TopoCoord:
         self.files['mol2'] = os.path.abspath(mol2filename)
         self.grxattr = []
 
-        # self.idx_lists={}
-        # self.idx_lists['bondchain']=[]
         if grofilename != '':
             self.read_gro(grofilename, wrap_coords=wrap_coords)
         else:
@@ -164,7 +162,7 @@ class TopoCoord:
         """Adds new bonds to the global topology.
 
         Args:
-            pairs (list): list of pairs of atom global indices indicating each new bond
+            pairs (list): list of (ai, aj, order) tuples indicating each new bond
             explicit_sacH (dict): explicit mapping of sacrificial H atoms, defaults to {}
             chain_manager: optional ChainManager owned by the caller; updated in place if provided
 
@@ -175,11 +173,10 @@ class TopoCoord:
         logger.debug(f'idx_to_ignore {idx_to_ignore}')
         self.Topology.add_bonds(pairs)
         if chain_manager is not None:
-            logger.debug(f'Prior to injesting bonds, chainmanager reports {len(chain_manager.chains)} chains')
+            logger.debug(f'Prior to ingesting bonds, chainmanager reports {len(chain_manager.chains)} chains')
             chain_manager.injest_bonds(pairs)
-            logger.debug(f'After injesting bonds, chainmanager reports {len(chain_manager.chains)} chains')
+            logger.debug(f'After ingesting bonds, chainmanager reports {len(chain_manager.chains)} chains')
             chain_manager.to_dataframe(self.Coordinates.A)
-        # self.bondchainlist_update(pairs,msg='TopoCoord.make_bonds')
         self.Topology.null_check(msg='add_bonds')
         rename = False if len(explicit_sacH) > 0 else False
         idx_to_delete = self._find_sacrificial_H(pairs, rename=rename, explicit_sacH=explicit_sacH)
@@ -205,16 +202,9 @@ class TopoCoord:
         Returns:
             dict: old-to-new atom global index mapper dictionary resulting from reindexing remaining atoms to make sure global indexes are sequential
         """
-        # logger.debug(f'delete_atoms: {atomlist}')
         self.Coordinates.delete_atoms(atomlist)
         idx_mapper = self.Topology.delete_atoms(atomlist)
         assert type(idx_mapper) == dict
-        # logger.debug(f'idx_mapper: {idx_mapper}')
-        # for list_name in ['bondchain']:
-        #     # logger.debug(f'remapping idxs in stale {list_name} lists: {self.idx_lists[list_name]}')
-        #     self.reset_idx_list_from_grx_attributes(list_name)
-            # self.remap_idx_list(list_name,idx_mapper)
-        # logger.debug(f'finished')
         return idx_mapper
 
     def count_H(self,idx):
@@ -247,17 +237,10 @@ class TopoCoord:
             list: global indices of every system atom that received template attributes
 
         Raises:
-            Exception: if nan found in any attribute of any new system angle
-            Exception: if nan found in any attribute of any new system dihedral
-            Exception: if nan found in any attribute of any new system pair that came along with a dihedral
-            Exception: if nan found in ai attribute of any template pair
-            Exception: if nan found in aj attribute of any template pair
-            Exception: if nan found in any system pair
+            ValueError: if a NaN atom index is found in the system's angles, dihedrals, or pairs
+                after mapping (see utils.dataframetools.raise_on_nan)
         """
         atdf = self.Topology.D['atoms']
-        # ij=self.Topology.D['bondtypes'].set_index(['i','j'])
-        #mb=self.D['mol2_bonds']
-        # bmi=self.Topology.D['bonds'].set_index(['ai','aj']).sort_index().index
         grodf = self.Coordinates.A
         grodf['old_reactantName'] = grodf['reactantName'].copy()
         logger.debug(f'Mapping {bdf.shape[0]} bonds.')
@@ -266,8 +249,6 @@ class TopoCoord:
         mapped_inst_atoms = []
         for b in bdf.itertuples():
             logger.debug(f'Mapping bond {b}')
-            # for ln in b.to_string().split('\n'):
-            #     logger.debug(f'  -> {ln}')
             bb = [b.ai,b.aj]
             order = b.order
             names = [self.get_gro_attribute_by_attributes('atomName', {'globalIdx': x}) for x in bb]
@@ -302,7 +283,7 @@ class TopoCoord:
             d = d[((d.ai == temp_i_idx) & (d.aj == temp_j_idx)) |
                 ((d.ai == temp_j_idx) & (d.aj == temp_i_idx))].copy()
             assert d.shape[0] == 1, f'Using {T.name} is sent inst-bond {RB.idx[0]}-{RB.idx[1]} which is claimed to map to {temp_i_idx}-{temp_j_idx}, but no such unique bond is found:\n{T.TopoCoord.Topology.D["bonds"].to_string()}'
-            ''' check passed '''
+            # check passed
             temp_angles, temp_dihedrals, temp_pairs = T.get_angles_dihedrals((temp_i_idx, temp_j_idx))
             logger.debug(f'Mapping {temp_angles.shape[0]} angles, {temp_dihedrals.shape[0]} dihedrals, and {temp_pairs.shape[0]} pairs from template {T.name}')
             # determine the set of unique atoms in template that must be mapped to instance -- it is all
@@ -322,9 +303,7 @@ class TopoCoord:
                 check = check and (k == temp2inst[v])
             for k, v in temp2inst.items():
                 check = check and (k == inst2temp[v])
-            assert check,f'Error: bidirectional dicts are incompatible; bug\n{inst2temp}\b{temp2inst}'
-            # logger.debug(f'inst2temp {inst2temp}')
-            # logger.debug(f'temp2inst {temp2inst}')
+            assert check,f'Error: bidirectional dicts are incompatible; bug\n{inst2temp}\n{temp2inst}'
             # RB, not bb: a template that matched the reversed bond has reversed RB to line up with it
             i_idx, j_idx = RB.idx
             _temp_i_idx, _temp_j_idx = inst2temp[i_idx], inst2temp[j_idx]
@@ -338,8 +317,6 @@ class TopoCoord:
                 assert inst_atom in atdf['nr'].values, f'Error: mapped atom {inst_atom} not found in [ atoms ]'
                 inst_type, inst_charge, inst_name, inst_resn, inst_rnam = atdf[atdf['nr'] == inst_atom][['type','charge','atom','resnr','residue']].values[0]
                 temp_type, temp_charge, temp_name, temp_resn, temp_rnam = temp_atdf[temp_atdf['nr'] == temp_atom][['type','charge','atom','resnr','residue']].values[0]
-                # logger.debug(f'temp {temp_atom} {temp_name} {temp_rnam} {temp_resn} {temp_type} {temp_charge}')
-                # logger.debug(f'inst {inst_atom} {inst_name} {inst_rnam} {inst_resn} {inst_type} {inst_charge}')
                 if inst_type != temp_type:
                     logger.debug(f'changing type of inst atom {inst_atom} ({inst_resn} {inst_rnam} {inst_name}) from {inst_type} to {temp_type}')
                     atdf.loc[atdf['nr'] == inst_atom, 'type'] = temp_type
@@ -355,13 +332,7 @@ class TopoCoord:
             if need_new_bond_parameters:
                 self.Topology.reset_override_from_type('bonds', 'bondtypes', inst_idx=(b.ai, b.aj))
 
-            # get all angle, dihedrals, and pairs from template that result from the existence of the specified bond
-            # temp_angles,temp_dihedrals,temp_pairs=T.get_angles_dihedrals((temp_i_idx,temp_j_idx))
-            # logger.debug(f'Mapping {temp_angles.shape[0]} angles, {temp_dihedrals.shape[0]} dihedrals, and {temp_pairs.shape[0]} pairs from template {T.name}')
-            # map from template atom indicies to system atom indicies in angles
-            # logger.debug(f'Template angles:')
-            # for ln in temp_angles.to_string().split('\n'):
-            #     logger.debug(ln)
+            # map from template atom indices to system atom indices in angles
             inst_angles = temp_angles.copy()
             inst_angles.ai = temp_angles.ai.map(temp2inst)
             inst_angles.aj = temp_angles.aj.map(temp2inst)
@@ -386,10 +357,7 @@ class TopoCoord:
             d = self.Topology.D['angles']
             raise_on_nan(d, ['ai', 'aj', 'ak'], 'angles')
 
-            # logger.debug(f'Template dihedrals:')
-            # for ln in temp_dihedrals.to_string().split('\n'):
-            #     logger.debug(ln)
-            # map from template atom indicies to system atom indicies in dihedrals
+            # map from template atom indices to system atom indices in dihedrals
             inst_dihedrals = temp_dihedrals.copy()
             inst_dihedrals.ai = temp_dihedrals.ai.map(temp2inst)
             inst_dihedrals.aj = temp_dihedrals.aj.map(temp2inst)
@@ -428,7 +396,6 @@ class TopoCoord:
             d = self.Topology.D['pairs']
             # check AGAIN for nans
             raise_on_nan(d, ['ai','aj'], 'pairs post mapping')
-            # return temp_pairs
         mapped_inst_atoms = list(set(mapped_inst_atoms))
         logger.debug(f'System overcharge after mapping: {self.Topology.total_charge():.4f}')
         if adjust_charges:
@@ -509,7 +476,8 @@ class TopoCoord:
             chain_manager: optional ChainManager owned by the caller; updated in place if provided
 
         Returns:
-            tuple: bonds dataframe and pairs dataframe with atom indices updated to reflect any atom deletions
+            tuple: bonds dataframe and pairs dataframe with atom indices updated to reflect any atom deletions;
+                None if bdf is empty
         """
         explicit_sacH=kwargs.get('explicit_sacH',{})
         template_source=kwargs.get('template_source','internal')
@@ -518,7 +486,7 @@ class TopoCoord:
         if bdf.shape[0]>0:
             assert bdf['ai'].dtype==int
             assert bdf['aj'].dtype==int
-            # pull out just the atom index pairs (first element of each tuple)
+            # (ai, aj, order) for each new bond
             at_idx=[(int(x.ai),int(x.aj),x.order) for x in bdf.itertuples()]
             logger.debug(f'Making {len(at_idx)} bonds.')
             idx_to_delete=self.make_bonds(at_idx,explicit_sacH=explicit_sacH,chain_manager=chain_manager)
@@ -548,7 +516,6 @@ class TopoCoord:
                 tdf.to_csv(write_mapper_to,sep=' ',index=False)
             logger.debug('finished')
             self.Topology.rings.remap(idx_mapper)
-            # self.bondchainlist_remap(idx_mapper)
             return ri_bdf,pi_df
 
     def read_top(self,topfilename):
@@ -584,7 +551,6 @@ class TopoCoord:
         self.Coordinates.claim_parent(self)
         if preserve_box:
             self.Coordinates.box=savebox
-        # logger.debug(f'box: {self.Coordinates.box}')
 
     def read_mol2(self,mol2filename,ignore_bonds=False,overwrite_coordinates=False):
         """Creates a new Coordinates member by reading from a SYBYL-style MOL2 file. A wrapper for read_mol2 from Coordinates, but also sets the 'mol2_bonds' dataframe in the Topology if the parameter ignore_bonds is False. If the mol2_bonds dataframe is created, and the Topology already has a 'bonds' dataframe, a consistency check is performed.
@@ -607,7 +573,7 @@ class TopoCoord:
                 self.Topology.bond_source_check()
 
     def swap_atom_names(self,ai,aj):
-        """Swaps the names of the two atoms with global indices ai and aj. This is used when automatically selecting which of several possible sacrificial H's will actually be selected. Surviving H's are renamed so it always appears that the H with the "least important" name (lowest order if sorted) is the sacrificial H, giving perfect control of the names of the atoms that survive a bond.
+        """Swaps the names of the two atoms with global indices ai and aj. This is used when automatically selecting which of several possible sacrificial H's will actually be selected. Surviving H's are renamed so it always appears that the H with the highest-sorted name is the sacrificial H, giving perfect control of the names of the atoms that survive a bond.
 
         Args:
             ai (int): global index of first atom
@@ -619,22 +585,11 @@ class TopoCoord:
         l2=C.columns=='atomName'
         iname=T.iloc[ai-1,l1].values[0]
         jname=T.iloc[aj-1,l1].values[0]
-        # logger.debug(f'Swapping names of atoms {ai}({iname}) and {aj}({jname})')
         tmpNm=T.iloc[ai-1,l1].values[0]
         T.iloc[ai-1,l1]=T.iloc[aj-1,l1]
         T.iloc[aj-1,l1]=tmpNm
         C.iloc[ai-1,l2]=C.iloc[aj-1,l2]
         C.iloc[aj-1,l2]=tmpNm
-
-    def read_top_gro(self,topfilename,grofilename):
-        """Wrapper for read_top and read_gro; generates new Topology and Coordinates members.
-
-        Args:
-            topfilename (str): name of topology file
-            grofilename (str): name of coordinates file (Gromacs format)
-        """
-        self.read_top(topfilename)
-        self.read_gro(grofilename)
 
     def write_top(self,topfilename):
         """Writes a Gromacs-format topology file; this will only write an in-line version, no itp; wrapper for Topology.write_top().
@@ -646,6 +601,11 @@ class TopoCoord:
         self.files['top']=os.path.abspath(topfilename)
 
     def write_tpx(self,tpxfilename):
+        """Writes the extended topology (tpx) file; wrapper for Topology.write_tpx().
+
+        Args:
+            tpxfilename (str): name of file to write
+        """
         self.Topology.write_tpx(tpxfilename)
         self.files['tpx']=os.path.abspath(tpxfilename)
 
@@ -658,17 +618,6 @@ class TopoCoord:
         """
         self.Coordinates.write_gro(grofilename,grotitle=grotitle)
         self.files['gro']=os.path.abspath(grofilename)
-
-    # def write_top_gro(self,topfilename,grofilename):
-    #     """write_top_gro Writes both a Gromacs top file and Gromacs coordinate file
-
-    #     :param topfilename: name of topology file to write
-    #     :type topfilename: str
-    #     :param grofilename: name of coordinate file to write
-    #     :type grofilename: str
-    #     """
-    #     self.write_top(topfilename)
-    #     self.write_gro(grofilename)
 
     def return_bond_lengths(self,bdf):
         """Returns the length of all bonds in bdf.
@@ -838,26 +787,6 @@ class TopoCoord:
         """
         self.Coordinates.translate(L)
 
-    def resid_partners_of(self,ri):
-        """Returns list of resid partners of resid ri.
-
-        Args:
-            ri (int): residue index
-
-        Returns:
-            list: list of partner residue indices (two residues are partners if there is at least one interatomic bond joining them)
-        """
-        result=[]
-        adf=self.Coordinates.A
-        radf=adf[adf['resNum']==ri]
-        for at in radf['globalIdx'].to_list():
-            bl=self.Topology.bondlist.partners_of(at)
-            for j in bl:
-                theirresid=adf.iloc[j-1]['resNum']
-                if theirresid!=ri and not theirresid in result:
-                    result.append(theirresid)
-        return result
-
     def interresidue_partners_of(self,i):
         """Returns list of atom indices that are bonded partners of atom i and are not in the residue of atom i.
 
@@ -869,7 +798,6 @@ class TopoCoord:
         """
         result=[]
         bl=self.Topology.bondlist.partners_of(i)
-        # logger.debug(f'{i} partners {bl}')
         myresid=self.Coordinates.A.iloc[i-1]['resNum']
         for j in bl:
             theirresid=self.Coordinates.A.iloc[j-1]['resNum']
@@ -958,17 +886,13 @@ class TopoCoord:
         Args:
             other (TopoCoord): another TopoCoord object
         """
-        # logger.debug(f'Overwriting {other.Coordinates.A.shape[0]} coordinates')
         C=self.Coordinates.A
         C=C.set_index('globalIdx')
-        # logger.debug(f'before update:\n{C.to_string()}')
         B=other.Coordinates.A
         B=B.set_index('globalIdx')
         B=B[['posX','posY','posZ']].copy()
-        # logger.debug(f'new coordinates:\n{B.to_string()}')
         C.update(B)
         self.Coordinates.A=C.reset_index()
-        # logger.debug(f'after update:\n{self.Coordinates.A.to_string()}')
 
     def linkcell_initialize(self,cutoff,force_repopulate=True):
         """Initializes the linkcell structure; a wrapper for Coordinates.
@@ -993,28 +917,6 @@ class TopoCoord:
         assert self.Coordinates.A.shape[0]==self.Topology.D['atoms'].shape[0]
         return self.Coordinates.A.shape[0]
 
-    def total_volume(self,units='SI'):
-        """Returns total volume represented by the system's Coordinates.
-
-        Args:
-            units (str): unit designation, defaults to 'SI'
-
-        Returns:
-            float: box volume
-        """
-        return self.Coordinates.box_volume(units=units)
-
-    def density(self,units='SI'):
-        """Returns system density.
-
-        Args:
-            units (str): unit designation, defaults to 'SI'
-
-        Returns:
-            float: density
-        """
-        return self.Topology.total_mass(units)/self.total_volume(units)
-
     def wrap_coords(self):
         """Wraps all coordinates into center periodic box.
         """
@@ -1025,19 +927,18 @@ class TopoCoord:
 
         Args:
             molecule_dict (dict): dictionary of available molecules (name:Molecule)
-            initial_composition (dict): dictionary of initial composition (name:count)
+            initial_composition (list): initial composition, a list of {'molecule': name, 'count': N} dicts
             globally_unique (list): boolean list indicating attributes that must be globally unique, defaults to GRX_GLOBALLY_UNIQUE
             unset_defaults (list): list of values, one per attribute, that signify UNSET, defaults to GRX_UNSET_DEFAULTS
             overall_default (int): default UNSET value for all attributes if unset_defaults is empty, defaults to 0
         """
-        # logger.debug(f'inherit grx {attributes} {unset_defaults} {globally_unique}')
-        ''' set up the globally_unique and unset_defaults list if necessary '''
+        # set up the globally_unique and unset_defaults list if necessary
         if len(globally_unique)!=len(self.grxattr):
             globally_unique=[False for _ in range(len(self.grxattr))]
         if len(unset_defaults)!=len(self.grxattr):
             unset_defaults=[overall_default for _ in range(len(self.grxattr))]
 
-        ''' drop all attribute values from current global atom dataframe '''
+        # drop all attribute values from current global atom dataframe
         adf=self.Coordinates.A
         self.Coordinates.A=adf.drop(columns=[a for a in self.grxattr if a in adf])
 
@@ -1073,7 +974,6 @@ class TopoCoord:
                         utra=[mol_idx_counter for _ in tra]
                         mol_idx_counter+=1
                     else:
-                    # nv=len(tra)-tra.count(unset_defaults[i])
                         nuv=len(list(set([x for x in tra if x != unset_defaults[i]])))
                         utra=[]
                         for x in tra:
@@ -1109,7 +1009,8 @@ class TopoCoord:
         """Checks that the entire constellation of points in the atoms dataframe fits within the designated box for this Configuration object.
 
         Returns:
-            tuple: (bool, bool), True for each of lower-leftmost and upper-rightmost points if they are within the box
+            tuple: two boolean arrays, (lower-leftmost < box) and (upper-rightmost > box), per dimension;
+                the second is True where atoms extend past the box
         """
         return self.Coordinates.checkbox()
 
@@ -1131,7 +1032,6 @@ class TopoCoord:
             other_attributes['type']=self.Topology.D['atoms']['type']
         other_attributes['charge']=self.Topology.D['atoms']['charge']
         self.files['mol2']=os.path.abspath(filename)
-        # logger.debug(f'write_mol2, other_attributes:\n{other_attributes.to_string()}')
         if 'mol2_bonds' in self.Topology.D:
             self.Coordinates.write_mol2(filename,molname=molname,bondsDF=self.Topology.D['mol2_bonds'],other_attributes=other_attributes)
         elif 'bonds' in self.Topology.D and not self.Topology.D['bonds'].empty:
@@ -1165,23 +1065,18 @@ class TopoCoord:
             other_cm.shift(shifts[0]) # updates atom idx only
             self_cm.injest_other(other_cm)
             self_cm.to_dataframe(self.Coordinates.A)
-        # for name,idx_lists in other.idx_lists.items():
-        #     # logger.debug(f'TopoCoord merge: list_name {name} lists {idx_lists}')
-        #     for a_list in idx_lists:
-        #         self.idx_lists[name].append([x+shifts[0] for x in a_list])
-        #     self.reset_grx_attributes_from_idx_list(name)
         return shifts
 
     def bondtest_df(self,df:pd.DataFrame,pbc=[1,1,1],show_piercings=True):
         """Applies bond filters to all bonds in the dataframe.
 
         Args:
-            df (pd.DataFrame): dataframe of possible bonds with columns 'ai', 'aj' and 'r'; this method adds the column 'results'
+            df (pd.DataFrame): dataframe of possible bonds with columns 'ai', 'aj' and 'r'; this method adds the column 'result'
             pbc (list): flags indicating dimensions in which pbc are used, defaults to [1,1,1]
             show_piercings (bool): toggles diagnostic output for pierced rings, defaults to True
 
         Returns:
-            pandas.DataFrame: input data frame with new 'results' column
+            pandas.DataFrame: input data frame with new 'result' column
         """
         if df.empty:
             return df
@@ -1204,18 +1099,13 @@ class TopoCoord:
             show_piercings (bool): flag indicating you want to write gro files showing pierced rings, defaults to True
 
         Returns:
-            BTRC: BTRC enum instance
+            tuple: (BTRC, float) -- the outcome, and rij if passed (0 otherwise)
         """
         i,j,rij=b
-        # i=int(i)
-        # j=int(j)
         if self.makes_shortcircuit(i,j):
             return BTRC.failed_shortcircuit,0
-        # if self.makes_bondcycle(i,j):
-        #     return BTRC.failed_bondcycle,0
         if self.pierces_ring(i,j,pbc=pbc,show_piercings=show_piercings):
             return BTRC.failed_pierced_ring,0
-        # logger.debug(f'passed: {i:>7d} {j:>7d} {rij:>6.3f} nm')
         return BTRC.passed,rij
 
     def pierces_ring(self,i,j,pbc=[1,1,1],show_piercings=True):
@@ -1241,10 +1131,6 @@ class TopoCoord:
         logger.debug(f'Ring-pierce check for bond {i}-{j} will consider {len(nearby_rings)} rings')
         B=adf.iloc[[i-1,j-1]].copy()
         seg=np.array(B[['posX','posY','posZ']].values)
-        # saveB=B.copy()
-        # logger.debug(f'bond {i} {j} subframe')
-        # for ln in B.to_string().split('\n'):
-        #     logger.debug(ln)
         for r in nearby_rings:
             ru=r.unwrap(seg[0],pbc=pbc,unwrapf=self.Coordinates.unwrap)
             seg[1]=self.Coordinates.unwrap(seg[1],seg[0],pbc=pbc)
@@ -1255,16 +1141,11 @@ class TopoCoord:
                     J=pd.concat([B,C])
                     sub=self.Coordinates.subcoords(J)
                     sub.write_gro(f'ring-{str(r)}=bond-{i}-{j}'+'.gro')
-                #     sub=self.Coordinates.subcoords(pd.concat([saveB,saveC]))
-                #     sub.write_gro(f'ring-orig-{i}-{j}'+'.gro')
-                #     logger.debug(f'Cycle {str} pierced by bond candidate {i}-{j}')
-                #     for ln in sub.A.to_string().split('\n'):
-                #         logger.debug(ln)
                 return True
         return False
 
     def makes_shortcircuit(self,i,j):
-        """Determines whether atoms i and j, if bonded, would produce a short circuit, defined as an instance in which i and j belong to residues that are already bonded to each other.
+        """Determines whether atoms i and j, if bonded, would produce a short circuit, defined as an instance in which i and j belong to monomer instances (the 'molecule' attribute) that are already bonded to each other.
 
         Args:
             i (int): global index of first atom
@@ -1275,9 +1156,7 @@ class TopoCoord:
         """
         i_resName,i_resNum,i_atomName,i_molNum=self.get_gro_attribute_by_attributes(['resName','resNum','atomName','molecule'],{'globalIdx':i})
         j_resName,j_resNum,j_atomName,j_molNum=self.get_gro_attribute_by_attributes(['resName','resNum','atomName','molecule'],{'globalIdx':j})
-        '''
-        In a cure reaction, atoms that react should be in different residues
-        '''
+        # In a cure reaction, atoms that react should be in different residues.
         # The 'molecule' attribute is the original monomer-instance id: it is set at
         # template build and system replication and is NEVER updated when a cure bond
         # merges two molecules.  That is deliberate and load-bearing.  Were it the
@@ -1297,17 +1176,10 @@ class TopoCoord:
         assert i_resNum!=j_resNum,f'shortcircuit test error {i}-{j} both in residue {i_resNum}?'
         i_neighbors=self.Topology.bondlist.partners_of(i)
         j_neighbors=self.Topology.bondlist.partners_of(j)
-        # if i in j_neighbors or j in i_neighbors:
-        #     # logger.debug(f'atoms {i} and {j} already on each other\'s list of bonded partners')
-        #     return True
-        '''
-        Should never test a proposed bond that already exists
-        '''
+        # should never test a proposed bond that already exists
         assert not j in i_neighbors
         assert not i in j_neighbors
-        '''
-        Set up a DataFrame for heavy atoms in each molecule
-        '''
+        # set up a DataFrame for heavy atoms in each molecule
         ADF=self.Coordinates.A
         R1DF=ADF[ADF['molecule']==i_molNum]
         R1DF=R1DF[[(not (b.startswith('H') or b.startswith('h'))) for b in R1DF['atomName']]]
@@ -1315,218 +1187,22 @@ class TopoCoord:
         R2DF=R2DF[[(not (b.startswith('H') or b.startswith('h'))) for b in R2DF['atomName']]]
         assert R1DF.shape[0]>0
         assert R2DF.shape[0]>0
-        '''
-        Test to see if there exists any bond between these two molecules
-        '''
+        # test to see if there exists any bond between these two molecules
         for i,j in product(R1DF['globalIdx'].to_list(),R2DF['globalIdx'].to_list()):
             if self.Topology.bondlist.are_bonded(i,j):
                 return True
         return False
 
-    def reset_grx_attributes_from_idx_list(self,list_name):
-        """Uses information in the "index lists" to repopulate appropriate GRX attributes. Currently, there is only one index list, for bondchains. Each index list is a list of lists; each element corresponds to a unique structure (bondchain) and is a list of global atom indices for atoms that make up that structural instance.
-
-        Args:
-            list_name (str): only allowed value currently is 'bondchain'
-        """
-        self.set_gro_attribute(list_name,-1)
-        self.set_gro_attribute(f'{list_name}_idx',-1)
-        for i,c in enumerate(self.idx_lists[list_name]):
-            for j,x in enumerate(c):
-                self.set_gro_attribute_by_attributes(list_name,i,{'globalIdx':x})
-                self.set_gro_attribute_by_attributes(f'{list_name}_idx',j,{'globalIdx':x})
-
-    def reset_idx_list_from_grx_attributes(self,list_name):
-        """Is the inverse of reset_grx_attributes_from_idx_list: it uses the GRX attributes to rebuild index lists.
-
-        Args:
-            list_name (str): only allowed value currently is 'bondchain'
-        """
-        adf=self.Coordinates.A
-        logger.debug(f'reset: columns {adf.columns}')
-        tmp_dict={}
-        for i,r in adf.iterrows():
-            gix=r['globalIdx']
-            cid=r[list_name]
-            cix=r[f'{list_name}_idx']
-            if cid!=-1:
-                if not cid in tmp_dict:
-                    tmp_dict[cid]={}
-                tmp_dict[cid][cix]=gix
-        # logger.debug(f'{list_name} tmp_dict item count: {len(tmp_dict)}')
-        # logger.debug(f'{tmp_dict}')
-        if tmp_dict:
-            consec_test=[a in tmp_dict for a in range(len(tmp_dict))]
-            # logger.debug(f'{consec_test}')
-            assert all(consec_test),f'{list_name} reset_idx_list for group attribute {list_name} has non-consecutive integer keys -- bug\n{[a in tmp_dict for a in range(len(tmp_dict))]}'
-            ngroups=len(tmp_dict)
-            self.idx_lists[list_name]=[[] for _ in range(ngroups)]
-            for i in range(ngroups):
-                for j in range(len(tmp_dict[i])):
-                    self.idx_lists[list_name][i].append(tmp_dict[i][j])
-        # logger.debug(f'-> idx_lists[{list_name}]: {self.idx_lists[list_name]}')
-
-    # def bondchainlist_remap(self,idx_mapper):
-    #     for c in self.idx_lists['bondchain']:
-    #         newlist=[idx_mapper[x] for x in c]
-            
-    #         for i in range(len(c)):
-    #             c[i]=idx_mapper.get(c[i],c[i])
-
-    # def bondchainlist_update(self,new_bond_recs,msg=''):
-    #     """bondchainlist_update updates the bondchain index lists due to generation of new bonds
-
-    #     :param new_bond_recs: list of bond records, each a tuple of two ints corresponding to atom indices
-    #     :type new_bond_recs: list
-    #     :param msg: a nice message (unused), defaults to ''
-    #     :type msg: str, optional
-    #     """
-    #     chainlists=self.idx_lists['bondchain']
-    #     if len(chainlists)==0: return
-    #     # logger.debug(f'pre {msg} chainlists')
-    #     # for i,c in enumerate(chainlists):
-    #     #     logger.debug(f'  {i} {c}')
-    #     for b in new_bond_recs:
-    #         aidx,bidx=b[0],b[1]
-    #         ar=self.get_gro_attribute_by_attributes('resNum',{'globalIdx':aidx})
-    #         br=self.get_gro_attribute_by_attributes('resNum',{'globalIdx':bidx})
-    #         if ar==br: continue # ignore intramolecular bonds
-    #         # logger.debug(f'bondchainlist_update pair {aidx} {bidx}')
-    #         ac=self.get_gro_attribute_by_attributes('bondchain',{'globalIdx':aidx})
-    #         bc=self.get_gro_attribute_by_attributes('bondchain',{'globalIdx':bidx})
-    #         logger.debug(f'ac {ac} bc {bc}')
-    #         if ac==-1 or bc==-1:
-    #             # neither of these newly bonded atoms is already in a bondchain, so
-    #             # there is no possibility that this new bond can join two chains.
-    #             continue
-    #         # logger.debug(f'bondchain of bidx {bidx}: {chainlists[bc]}')
-    #         # logger.debug(f'bondchain of aidx {aidx}: {chainlists[ac]}')
-    #         aci=self.get_gro_attribute_by_attributes('bondchain_idx',{'globalIdx':aidx})
-    #         bci=self.get_gro_attribute_by_attributes('bondchain_idx',{'globalIdx':bidx})
-    #         logger.debug(f' -> {aidx}-{bidx}: ac {ac} #{len(chainlists[ac])} aci {aci} bc {bc} #{len(chainlists[bc])} bci {bci}')
-    #         # one must be a head and the other a tail
-    #         if aci==0: # a is a head
-    #             if len(chainlists[bc])-1!=bci:
-    #                 logger.warning(f'Atom {bidx} has index {bci} in bondchain {bc} but that bondchain has {len(chainlists[bc])} elements, so it cannot be the tail of the bondchain. The tail appears to be atom {chainlists[bc][-1]}. So something is wrong, and I am not merging these chains.')
-    #                 logger.debug(f'bondchain of {aidx} {chainlists[ac]}')
-    #                 logger.debug(f'bondchain of {bidx} {chainlists[bc]}')
-    #                 continue
-    #             c1=ac
-    #             c2=bc
-    #         elif bci==0: # b is a head
-    #             if len(chainlists[ac])-1!=aci:
-    #                 logger.warning(f'Atom {aidx} has index {aci} in bondchain {ac} but that bondchain has {len(chainlists[ac])} elements, so it cannot be the tail of the bondchain. The tail appears to be atom {chainlists[ac][-1]}. So something is wrong, and I am not merging these chains.')
-    #                 logger.debug(f'bondchain of {aidx} {chainlists[ac]}')
-    #                 logger.debug(f'bondchain of {bidx} {chainlists[bc]}')
-    #                 continue
-    #             c1=bc
-    #             c2=ac
-    #         else:
-    #             logger.debug(f'Neither of {aidx} or {bidx} are heads of their respective chains.')
-    #             logger.debug(f'This is most likely happening because of branching, which is permitted but')
-    #             logger.debug(f'does not allow for merging of 1-D chains.')
-    #             continue
-    #         chainlists[c2].extend(chainlists[c1])
-    #         for aidx in chainlists[c1]:
-    #             self.set_gro_attribute_by_attributes('bondchain',c2,{'globalIdx':aidx})
-    #             self.set_gro_attribute_by_attributes('bondchain_idx',chainlists[c2].index(aidx),{'globalIdx':aidx})
-    #         # logger.debug(f'removing bondchain {c1}')
-    #         chainlists.remove(chainlists[c1])
-    #         # since we remove c1, all indices greater than c1 must decrement
-    #         dec_us=np.array(self.Coordinates.A['bondchain'])
-    #         bad_chain_idx=np.where(dec_us>c1)
-    #         # logger.debug(f'bad_chain_idx: {bad_chain_idx}')
-    #         # logger.debug(f'{dec_us[bad_chain_idx]}')
-    #         dec_us[bad_chain_idx]-=1
-    #         self.Coordinates.A['bondchain']=dec_us
-    #     # cnms=[]
-    #     # for c in self.idx_lists['bondchain']:
-    #     #     cnms.append([self.get_gro_attribute_by_attributes('atomName',{'globalIdx':x}) for x in c])
-    #     # logger.debug(f'post {msg} chains {self.idx_lists["bondchain"]} {cnms}')
-
-    # def makes_bondcycle(self,aidx,bidx):
-    #     """makes_bondcycle checks the current 'bondchain' index lists to see if a bond between aidx and bidx (global atom indices) would generate a C-C' bondcycle, which they do if they have the same 'bondchain' attribute, shorter than the minimum allowable bondcycle length, if this is not 0
-
-    #     :param aidx: global index of an atom
-    #     :type aidx: int
-    #     :param bidx: global index of another atom
-    #     :type bidx: int
-    #     :return: True if a bond betwen aidx and bidx would form a C-C' bondcycle
-    #     :rtype: bool
-    #     """
-    #     # is there a bondchain with aidx as head and bidx as tail, or vice versa?
-    #     for c in self.idx_lists['bondchain']:
-    #         if (aidx==c[0] and bidx==c[-1]) or (aidx==c[-1] and bidx==c[0]):
-    #             if self.min_bondcycle_length<=0 or len(c)<self.min_bondcycle_length:
-    #                 return True
-    #     return False
-
     def bondcycle_collective(self,bdf:pd.DataFrame,chain_manager=None):
-        """Checks to see if, when considered as a collective, this set of bond records leads to one or more cyclic bondchains; if so, longest bonds that break bondcycles are removed from the bond records list and the resulting list is returned.
+        """Checks to see if, when considered as a collective, this set of bond records leads to one or more cyclic bondchains; if so, the longest bond that closes each new bondcycle is flagged in a 'remove-to-uncyclize' column.
 
         Args:
             bdf (pandas.DataFrame): bonds data frame, sorted in ascending order by bondlength
             chain_manager: optional ChainManager owned by the caller; used read-only (deep-copied for simulation)
 
         Returns:
-            pandas.DataFrame: bond records that results in no new bondcycles
+            pandas.DataFrame: copy of bdf with a boolean 'remove-to-uncyclize' column; the caller drops the flagged rows
         """
-        # class working_bondlist:
-        #     def __init__(self,my_idx,idx_list):
-        #         self.idx=my_idx
-        #         self.atidx_list=idx_list
-        #         self.added_bonds=[]
-        #         self.is_new_cycle=False
-        #     def idx_of(self,ai):
-        #         return self.atidx_list.index(ai)
-        #     def is_head(self,ai):
-        #         return self.idx_of(ai)==0
-        #     def len(self):
-        #         return len(self.atidx_list)
-        #     def is_tail(self,ai):
-        #         return self.idx_of(ai)==self.len()-1
-        #     def addbond(self,bidx):
-        #         self.added_bonds.append(bidx)
-        #     def cycletag(self):
-        #         self.is_new_cycle=True
-        #     def merge(self,other):
-        #         self.atidx_list.extend(other.atidx_list)
-        #         other.atidx_list=[]
-        #         self.added_bonds.extend(other.added_bonds)
-        #         other.added_bonds=[]
-        #         other.absorber=self
-
-        # def addlink(bondchains,b_idx,ai,aj):
-        #     ibl=None
-        #     jbl=None
-        #     for bl in bondchains:
-        #         if ai in bl.atidx_list:
-        #             ibl=bl
-        #         if aj in bl.atidx_list:
-        #             jbl=bl
-        #     if not ibl or not jbl:
-        #         # evidently this is a system that cannot form bondchains
-        #         return
-        #     logger.debug(f'i-atom {ai} is in bondchain {ibl.idx} (length {ibl.len()}) at index {ibl.idx_of(ai)}')
-        #     logger.debug(f'j-atom {aj} is in bondchain {jbl.idx} (length {jbl.len()}) at index {jbl.idx_of(aj)}')
-        #     if ibl==jbl:
-        #         # same bondchain
-        #         assert (ibl.is_head(ai) and ibl.is_tail(aj)) or (ibl.is_tail(ai) and ibl.is_head(aj))
-        #         ibl.cycletag()
-        #         ibl.addbond(b_idx)
-        #         logger.debug(f'bondchain {ibl.idx} is cyclized!')
-        #         # return dict(makescycle=True,cyclizedchain=i_cidx["bondchainidx"])
-        #     # otherwise, we unify the two bondchains
-        #     else:
-        #         if ibl.is_head(ai):
-        #             assert jbl.is_tail(aj)
-        #             jbl.addbond(b_idx)
-        #             jbl.merge(ibl)
-        #         else:
-        #             assert ibl.is_tail(ai) and jbl.is_head(aj)
-        #             ibl.addbond(b_idx)
-        #             ibl.merge(jbl)
-
         logger.debug(f'Checking set of {bdf.shape[0]} bonds for cyclic C-C bondchains')
         new_bdf=bdf.copy()
         new_bdf['remove-to-uncyclize']=[False for _ in range(new_bdf.shape[0])]
@@ -1537,7 +1213,6 @@ class TopoCoord:
         tmp_local_cm=deepcopy(chain_manager)
         existing_cyclic_chains=[x for x in tmp_local_cm.chains if x.is_cyclic]
         logger.debug(f'Existing cyclic C-C chains: {[c.idx for c in existing_cyclic_chains]}')
-        # bondchains=[working_bondlist(i,self.idx_lists['bondchain'][i][:]) for i in range(len(self.idx_lists['bondchain']))]
         for i,r in bdf.iterrows():
             tmp_local_cm.injest_bond(r.ai,r.aj)
             c=tmp_local_cm.chain_of(r.ai)
@@ -1549,7 +1224,6 @@ class TopoCoord:
             if not hasattr(c,'added_bonds'):
                 c.added_bonds=[]
             c.added_bonds.append(i)
-            # addlink(bondchains,i,r.ai,r.aj)
         for c in tmp_local_cm.chains:
             if c.is_cyclic and not c in existing_cyclic_chains:
                 logger.debug(f'Bondchain {c.idx} ({"-".join([str(x) for x in c.idx_list])}) is a new cycle')
@@ -1561,45 +1235,6 @@ class TopoCoord:
                     longest_bond_length=new_bdf.loc[longest_bond_index,'r']
                     logger.debug(f'-> bond index {longest_bond_index} (length {longest_bond_length:.3f} nm) is the longest added bond in the cycle')
                     new_bdf.loc[longest_bond_index,'remove-to-uncyclize']=True
-
-        #     if rdict.get('makescycle',False):
-        #         chains_of_bonds[i]=rdict["cyclizedchain"]
-        #         cyclized_chains.append(rdict["cyclizedchain"])
-        #     else:
-        #         if rdict.get('retainedchain',-1)>-1:
-        #             # a chain merger happened
-        #             chains_of_bonds[i]=rdict["retainedchain"]
-        #             for k in chains_of_bonds.keys():
-        #                 if chains_of_bonds[k]==rdict["removedchain"]:
-        #                     chains_of_bonds[k]=rdict["retainedchain"]
-        #         else:
-        #             # no chain merger happened; do nothing
-        #             pass
-        # # for each bondcycle, identify the new bonds that collectively cause the cyclization
-        # cyclizing_bonds={}
-        # for k,v in chains_of_bonds.items():
-        #     if v in cyclized_chains:
-        #         if not v in cyclizing_bonds:
-        #             cyclizing_bonds[v]=[]
-        #         cyclizing_bonds[v].append(k)
-        
-        # for cycleidx,newbonds in cyclizing_bonds.items():
-        #     cyclelength=len(chains[cycleidx])
-        # #     # logger.debug(f'bond {i} {r.ai}-{r.aj} ({r.reactantName}) adds to bondchain {chain_idx}')
-        # #     chains_of_bonds.append(chain_idx)
-        # #     if cyclized and not chain_idx in cyclized_chains:
-        # #         cyclized_chains[chain_idx]=[]
-        # # assert len(chains_of_bonds)==bdf.shape[0]
-        # for i,r in bdf.iterrows():
-        #     # logger.debug(f'compiling bonds of cyclized chains: bond {i}')
-        #     cidx=chains_of_bonds[i]
-        #     # logger.debug(f'compiling bonds of cyclized chains: cidx {chains_of_bonds[i]}')
-        #     if cidx in cyclized_chains:
-        #         cyclized_chains[cidx].append(i)
-        # for k,v in cyclized_chains.items():
-        #     if self.min_bondcycle_length<=0 or len(v)<self.min_bondcycle_length:
-        #         lb=v[-1]  # last bondrec in list
-        #         new_bdf.loc[lb,'remove-to-uncyclize']=True
         return new_bdf
 
     def get_bystanders(self,atom_idx):
@@ -1645,11 +1280,9 @@ class TopoCoord:
         chain_idx=[self.get_gro_attribute_by_attributes('bondchain_idx',{'globalIdx':x}) for x in atom_idx]
         logger.debug(f'atoms {atom_idx} chains {chains} chain_idx {chain_idx}')
         logger.debug(f'chain manager has {len(chain_manager.chains)} chains')
-        # assert chain_idx[0]==0 or chain_idx[1]==0 # one must be a head
         if chains!=[-1,-1]:
             chainlists_idx=[chain_manager.chains[chains[x]].idx_list for x in [0,1]]
             logger.debug(f'chainlists_idx {chainlists_idx}')
-            # chainlists_idx=[self.idx_lists['bondchain'][chains[x]] for x in [0,1]]
             chainlists_atomnames=[]
             chainlists_resids=[]
             chainlists_resnames=[]
@@ -1665,16 +1298,11 @@ class TopoCoord:
                 chainlists_atomnames.append(atomnamelist)
                 chainlists_resids.append(residlist)
                 chainlists_resnames.append(resnamelist)
-            # logger.debug(f'chainlists_idx: {chainlists_idx}')
-            # logger.debug(f'chainlists_atomnames: {chainlists_atomnames}')
-            # logger.debug(f'chainlists_resids: {chainlists_resids}')
-            # logger.debug(f'chainlists_resnames: {chainlists_resnames}')
             oa_chain_idx=[]
             if chain_idx[0]==0 or chain_idx[0]>chain_idx[1]:
                 oa_chain_idx=[chain_idx[0]+2,chain_idx[1]-2]
             elif chain_idx[1]==0 or chain_idx[1]>chain_idx[0]:
                 oa_chain_idx=[chain_idx[0]-2,chain_idx[1]+2]
-            # logger.debug(f'oa_chain_idx {oa_chain_idx}')
             for i in range(len(oa_chain_idx)):
                 if oa_chain_idx[i]<0:
                     oa_chain_idx[i]=None
@@ -1689,8 +1317,6 @@ class TopoCoord:
                     oneaway_atomnames[i]=chainlists_atomnames[i][oa_chain_idx[i]]
                     oneaway_resids[i]=chainlists_resids[i][oa_chain_idx[i]]
                     oneaway_resnames[i]=chainlists_resnames[i][oa_chain_idx[i]]
-        # logger.debug(f'result oneaway_resids {oneaway_resids} oneaway_resnames {oneaway_resnames}')
-        # logger.debug(f'oneaway_atomidx {oneaway_atomidx} oneaway_atomnames {oneaway_atomnames}')
         return oneaway_resids,oneaway_resnames,oneaway_atomidx,oneaway_atomnames
 
     def grab_files(self):
@@ -1776,9 +1402,8 @@ class TopoCoord:
         self.center_coords(new_boxsize=boxsize)
         mdp_prefix='single-molecule-min'
         pfs.checkout(pfs.Dirs.mdp_file(mdp_prefix))
-        # gromacs_dict={'nt':1,'nb':'cpu','pme':'cpu','pmefft':'cpu','bonded':'cpu','update':'cpu'}
         self.grompp_and_mdrun(out=f'{outname}',
-            mdp=mdp_prefix,boxSize=boxsize,single_molecule=True,wrap_coords=False) #,**gromacs_dict)
+            mdp=mdp_prefix,boxSize=boxsize,single_molecule=True,wrap_coords=False)
 
     def vacuum_simulate(self,outname='simulated',**kwargs):
         """Performs a vacuum MD simulation using mdrun.
@@ -1808,13 +1433,9 @@ class TopoCoord:
         sampling_duration_nsteps=int(sampling_duration_ps/dt)
         sample_interval=sampling_duration_nsteps//nsamples
         logger.debug(f'nsteps {nsteps} begin_at {begin_at} ps {ps} sampling_duration_ps {sampling_duration_ps} ({sampling_duration_nsteps} steps) sample_interval {sample_interval}')
-        # nsteps=nsamples*(sample_interval+1)
-        # nsteps=mdp_get(f'{mdp_prefix}.mdp','nsteps')
-        # nstxout=mdp_get(f'{mdp_prefix}.mdp','nstxout')
         mdp_modify(f'{mdp_prefix}.mdp',{'nsteps':nsteps,'nstxout':sample_interval,'ref_t':T})
-        # gromacs_dict={'nt':1,'nb':'cpu','pme':'cpu','pmefft':'cpu','bonded':'cpu','update':'cpu'}
         self.grompp_and_mdrun(out=f'{outname}',
-            mdp=mdp_prefix,boxSize=boxsize,single_molecule=True,wrap_coords=False) #,**gromacs_dict)
+            mdp=mdp_prefix,boxSize=boxsize,single_molecule=True,wrap_coords=False)
 
     def equilibrate(self,deffnm='equilibrate',edict={},gromacs_dict={}):
         """Performs an MD simulation using mdrun.
@@ -1832,7 +1453,7 @@ class TopoCoord:
         ens=edict['ensemble']
         repeat=edict.get('repeat',0)
         assert ens in ['min','npt','nvt'],f'Bad ensemble: {ens}'
-        pfs.checkout(pfs.Dirs.mdp_file(ens)) # plain jane?
+        pfs.checkout(pfs.Dirs.mdp_file(ens))
         if ens=='min':
             msg='minimization'
         else:
@@ -1979,40 +1600,6 @@ class TopoCoord:
             return []
         return [ci,cj]
 
-    def check_your_topology(self):
-        """Checks topology for duplicate 1-4 pair interactions and deletes them.
-        """
-        T=self.Topology
-        C=self.Coordinates
-        aT={}
-        pdf=T.D['pairs']
-        aT['dx']=[]
-        aT['dy']=[]
-        aT['dz']=[]
-        checked=[]
-        drops=[]
-        for i,r in pdf.iterrows():
-            ai,aj=min([r.ai,r.aj]),max([r.ai,r.aj])
-            assert ai!=aj
-            if not (ai,aj) in checked: 
-                checked.append((ai,aj))
-            else:
-                # print(f'repeated pair {ai} {aj}')
-                drops.append(i)
-            ri=self.get_R(ai)
-            rj=self.get_R(aj)
-            D=C.mic(ri-rj,pbc=[1,1,1])
-            aT['dx'],aT['dy'],aT['dz']=D
-        print(f'{len(drops)} duplicate pairs detected')
-        T.D['pairs']=pdf.drop(drops)
-        pdf['dx']=aT['dx']
-        pdf['dy']=aT['dy']
-        pdf['dz']=aT['dz']
-        print(pdf.sort_values(by='dx').head(3).to_string())
-        print(pdf.sort_values(by='dy').head(3).to_string())
-        print(pdf.sort_values(by='dz').head(3).to_string())
-        self.write_top('checked.top')
-
     def flip_stereocenters(self,idxlist):
         """Flips stereochemistry of atoms in idxlist.
 
@@ -2068,9 +1655,9 @@ class TopoCoord:
                 #    the smaller number of atoms has its ligand atoms selected.  If one group has three and
                 #    the other has one, we cannot flip this stereocenter using this method.  However,
                 #    we could perform a reflection of all atoms in this group through the plane defined by
-                #    (a) the stereocenter, (b) one of three ligand atoms, and (c) the midpoint between the
+                #    (a) the stereocenter, (b) one of three ligand atoms, and (c) the midpoint between
                 #    the other two.  However, this would also flip all stereocenters in that group.
-                #    So for now, we throw an error.
+                #    So for now, we log that the rotation is not possible and leave it.
                 # 4. If there is only one unconnected group, there is no way we can do this.
                 if ncc==4:
                     l1idx=associates[sarg[0]][0]
@@ -2176,7 +1763,7 @@ def find_template(BT:BondTemplate,moldict):
                     best = (spec, T, b_idx, True)
     if best is None:
         logger.error(f'No template is found for {str(BT)}')
-        raise Exception('you have a bond for which I cannot find a template')
+        raise Exception(f'No template is found for {str(BT)}')
     _, use_T, b_idx, reverse_bond = best
     logger.debug(f'Using template {use_T.name} and bond index {b_idx}'
                  f' (specificity {best[0]}, reversed={reverse_bond})')

@@ -18,12 +18,11 @@ from ..core import projectfilesystem as pfs
 from ..core.bondtemplate import BondTemplate, BondTemplateList, ReactionBond, ReactionBondList
 from ..core.topocoord import TopoCoord
 from ..cure.chain import ChainManager
-from ..cure.reaction import (Reaction, ReactionList, consumes_sacrificial_h, reaction_stage,
+from ..cure.reaction import (Reaction, consumes_sacrificial_h, reaction_stage,
                              spanning_and_closing_bonds, is_ring_closing)
 from ..external.ambertools import GAFFParameterize
 from ..external.command import run
-from ..external.gromacs import mdp_modify,gro_from_trr
-from ..geometry.matrix4 import Matrix4
+from ..external.gromacs import gro_from_trr
 from ..geometry.templategeom import (check_ring_closed,
                                      relax_geometry as relax_template_geometry)
 from ..geometry.placement import min_distance, place_group, rotate_about_axis
@@ -74,7 +73,20 @@ _min_distance = min_distance
 
 
 class Molecule:
+    """A molecular template: a monomer, or an oligomer generated from one or more reactions.
+
+    Holds the template's topology and coordinates (``TopoCoord``), its residue
+    sequence, the reaction that generates it (if any), and the bond templates and
+    reaction bonds that later let instance bonds in the system be mapped onto it.
+    """
     def __init__(self, name='', generator:Reaction=None, origin:str=None):
+        """Creates an empty Molecule.
+
+        Args:
+            name (str): molecule name, defaults to ''
+            generator (Reaction): reaction that generates this molecule, or None for a monomer
+            origin (str): provenance label (e.g. 'previously parameterized'), defaults to None
+        """
         self.name = name
         self.parentname = name # stereoisomer parent
         self.TopoCoord = TopoCoord()
@@ -170,7 +182,6 @@ class Molecule:
         for rid, rname in R.reactants.items():
             parentname = moldict[rname].parentname
             thisseq.extend(moldict[parentname].determine_sequence(moldict))
-            # logger.debug(thisseq)
         return thisseq
     
     def set_sequence_from_moldict(self, moldict):
@@ -186,7 +197,13 @@ class Molecule:
         return self
 
     def set_sequence_from_coordinates(self):
-        """set_sequence Establish the sequence-list (residue names in order) based on resNum attributes in atom list
+        """Checks the sequence (residue names in order) read from the resNum attributes of the atoms against self.sequence.
+
+        Raises:
+            AssertionError: if the sequence read from the coordinates differs from self.sequence
+
+        Returns:
+            Molecule: self
         """
         adf = self.TopoCoord.gro_DataFrame('atoms')
         trial_sequence = []
@@ -219,17 +236,13 @@ class Molecule:
             self.stereoisomers[mname].parentname = self.name
             
     def initialize_molecule_rings(self):
-        """initialize_molecule_rings generates the dictionary of rings
-
-        the dictionary of rings is keyed on ring size
-        """
+        """Detects the molecule's rings and stores them in its Topology's ring list."""
         TC = self.TopoCoord
         TC.Topology.detect_rings()
         logger.debug(f'Detected {len(TC.Topology.rings)} unique rings.')
 
     def initialize_monomer_grx_attributes(self):
-        """initialize_monomer_grx_attributes initializes all GRX attributes of atoms in molecule
-        """
+        """Initializes all GRX attributes of the atoms in this monomer."""
         logger.debug(f'{self.name}')
         TC = self.TopoCoord
         TC.set_gro_attribute('z', 0)
@@ -242,9 +255,7 @@ class Molecule:
         sea_idx=1
         logger.debug(f'{self.name}: symmetry_relateds {self.symmetry_relateds}')
         for s in self.symmetry_relateds:
-            # logger.debug(f'sea_idx {sea_idx} set for set {s}')
             for atomName in s:
-                # logger.debug(f'{atomName} {sea_idx}')
                 TC.set_gro_attribute_by_attributes('sea_idx', sea_idx, {'atomName': atomName})
             sea_idx += 1
         # set z and nreactions
@@ -258,15 +269,12 @@ class Molecule:
             TC.set_gro_attribute_by_attributes('z', z, {'atomName': an, 'resNum': rnum})
             idx.append(TC.get_gro_attribute_by_attributes('globalIdx', {'atomName': an, 'resNum': rnum}))
             for sr in self.symmetry_relateds:
-                # logger.debug(f'{self.name}: setting z for {an}, considering sr {sr}')
                 if an in sr:
                     for bn in sr:
                         if bn == an: continue
-                        # logger.debug(f'{self.name}: setting z for {bn}')
                         idx.append(TC.get_gro_attribute_by_attributes('globalIdx', {'atomName': bn, 'resNum': rnum}))
                         TC.set_gro_attribute_by_attributes('z', z, {'atomName': bn, 'resNum': rnum})
 
-        # TC.idx_lists['bondchain']=[]
         self.chain_manager = ChainManager(create_if_missing=True)
         pairs = product(idx, idx)
         for i, j in pairs:
@@ -291,10 +299,7 @@ class Molecule:
                     else:
                         logger.warning(f'In molecule {self.name}, cannot identify bonded reactive head and tail atoms\nAssuming {j} is head and {i} is tail')
                         entry = [j, i]
-                    # logger.debug(f'Adding {entry} to chainlist of {self.name}')
                     self.chain_manager.injest_bond(entry[0], entry[1])
-                    # TC.idx_lists['bondchain'].append(entry)
-        # TC.reset_grx_attributes_from_idx_list('bondchain')
         self.chain_manager.to_dataframe(TC.Coordinates.A)
         self.initialize_molecule_rings()
 
@@ -440,24 +445,6 @@ class Molecule:
             outname = f'{self.name}'
         self.TopoCoord.vacuum_minimize(outname)
 
-    def relax(self, relax_dict):
-        """Manages invocation of MD relaxations.
-
-        Args:
-            relax_dict (dict): dictionary of simulation directives
-        """
-        deffnm = relax_dict.get('deffnm', f'{self.name}-relax')
-        nsteps = relax_dict.get('nsteps', 10000)
-        temperature = relax_dict.get('temperature', 10000)
-        n = self.name
-        boxsize = np.array(self.TopoCoord.maxspan()) + 2 * np.ones(3)
-        self.center_coords(new_boxsize=boxsize)
-        mdp_prefix = 'single-molecule-nvt'
-        pfs.checkout(pfs.Dirs.mdp_file(mdp_prefix))
-        mdp_modify(f'{mdp_prefix}.mdp', {'nsteps': nsteps, 'gen-vel': 'yes', 'ref_t': temperature, 'gen-temp': temperature})
-        logger.info(f'In vacuo equilibration of {self.name}.gro for {nsteps} steps at {temperature} K')
-        self.TopoCoord.grompp_and_mdrun(out=deffnm, mdp=mdp_prefix, boxSize=boxsize)
-
     def center_coords(self, new_boxsize: np.ndarray = None):
         """Wrapper for the TopoCoord.center_coords method.
 
@@ -492,27 +479,15 @@ class Molecule:
                 new_reactant.TopoCoord.write_mol2(filename=f'{self.name}-reactant{ri}-prebonding.mol2', molname=self.name)
                 rnr = len(new_reactant.sequence)
                 shifts = self.TopoCoord.merge(new_reactant.TopoCoord, self_cm=self.chain_manager, other_cm=new_reactant.chain_manager)
-                # for ln in self.TopoCoord.Coordinates.A.head().to_string().split('\n'): logger.debug(ln)
                 resid_mapper.append({k:v for k,v in zip(range(1,rnr+1),range(1+shifts[2],1+rnr+shifts[2]))})
-            # logger.debug(f'{self.name}: resid_mapper {resid_mapper}')
-            # logger.debug(f'{self.TopoCoord.idx_lists}')
-            # logger.debug(f'\n{self.TopoCoord.Coordinates.A.to_string()}')
-            # logger.debug(f'composite prebonded molecule in box {self.TopoCoord.Coordinates.box}')
             self.TopoCoord.write_mol2(filename=f'{self.name}-prebonding.mol2', molname=self.name)
             self.set_sequence_from_coordinates()
             bdf = _yield_bonds_as_df(R, self.TopoCoord, resid_mapper)
-            # logger.debug(f'Generation of {self.name}: composite molecule has {len(self.sequence)} resids')
-            # logger.debug(f'generation of {self.name}: composite molecule:\n{composite_mol.TopoCoord.Coordinates.A.to_string()}')
             self.make_bonds(bdf, available_molecules, R.stage)
-            # self.TopoCoord.set_gro_attribute('reactantName',R.product)
             self.TopoCoord.set_gro_attribute('sea_idx', -1) # turn off symmetry-equivalence for multimers
             self.TopoCoord.set_gro_attribute('molecule', 1)
             self.TopoCoord.set_gro_attribute('molecule_name', self.name)
             self.write_gro_attributes(GRX_ATTRIBUTES, f'{R.product}.grx')
-            # if pfs.exists(f'molecules/inputs/{self.name}.mol2'): # an override structure is present
-            #     logger.debug(f'Using override input molecules/inputs/{self.name}.{isf} as a generator')
-            #     pfs.checkout(f'molecules/inputs/{self.name}.{isf}')
-            # else:
             # A ring closure leaves the template's coordinates describing its reactants
             # rather than its product: the closure ladder cannot beat the reactants' own
             # sp parameters, so the ring bonds are recorded but still ~0.22 nm long.
@@ -526,10 +501,6 @@ class Molecule:
             if not do_parameterization:
                 self.TopoCoord.write_gro(f'{self.name}.gro', grotitle=self.name)
                 self.TopoCoord.write_top(f'{self.name}.top')
-            # if pfs.exists(f'molecules/inputs/{self.name}.pdb'): # an override structure is present
-            #     isf='pdb'
-            #     logger.debug(f'Using override input molecules/inputs/{self.name}.{isf} as a generator')
-            #     pfs.checkout(f'molecules/inputs/{self.name}.{isf}')
         else:
             # this molecule was not assigned a generator: implies it is a monomer and must have a parameterization
             input_structure_formats = ['mol2','pdb']
@@ -578,11 +549,8 @@ class Molecule:
                 grx=f'{reactantName}.grx'
                 if (os.path.exists(grx)):
                     self.TopoCoord.read_gro_attributes(grx)
-                #self.reset_chains_from_attributes()
-        # logger.debug(f'{self.name} gro\n{self.TopoCoord.Coordinates.A.to_string()}')
         self.prepare_new_bonds(available_molecules=available_molecules)
 
-        # for ln in self.TopoCoord.Coordinates.A.head().to_string().split('\n'): logger.debug(ln)
         logger.info(f'{self.name}: {self.get_molecular_weight():.2f} g/mol')
         logger.debug('Done.')
 
@@ -601,14 +569,12 @@ class Molecule:
         Args:
             available_molecules (dict, optional): dictionary of available molecules, defaults to {}
         """
-        # logger.debug(f'set_reaction_bonds: molecules {list(available_molecules.keys())}')
         R = self.generator
         if not R:
             return
         self.reaction_bonds = []
         self.bond_templates = []
         TC = self.TopoCoord
-        # logger.debug(f'prepare_new_bonds {self.name}: chainlists {TC.idx_lists["bondchain"]}')
         # Each reactant's residues occupy a contiguous block of the product, in the
         # order Molecule.generate merged them, which is the order of R.reactants.  So
         # a reactant's resid offset is the total length of the reactants before it.
@@ -625,14 +591,10 @@ class Molecule:
             atomrecs = [R.atoms[x] for x in atom_keys]
             atom_names = [x['atom'] for x in atomrecs]
             in_product_resids = [x['resid'] + resid_offset[x['reactant']] for x in atomrecs]
-            # logger.debug(f'in_product_resids {in_product_resids}')
             in_product_resnames = [product_sequence[in_product_resids[x] - 1] for x in [0, 1]]
             atom_idx = [TC.get_gro_attribute_by_attributes('globalIdx', {'resNum': in_product_resids[x], 'atomName': atom_names[x]}) for x in [0, 1]]
-            # logger.debug(f'{R.name} names {atom_names} in_product_resids {in_product_resids} idx {atom_idx}')
             bystander_resids, bystander_resnames, bystander_atomidx, bystander_atomnames = TC.get_bystanders(atom_idx)
             oneaway_resids, oneaway_resnames, oneaway_atomidx, oneaway_atomnames = TC.get_oneaways(atom_idx, chain_manager=self.chain_manager)
-            # logger.debug(f'{self.name} bystanders {bystander_resids} {bystander_resnames} {bystander_atomidx} {bystander_atomnames}')
-            # logger.debug(f'{self.name} oneaways {oneaway_resids} {oneaway_resnames} {oneaway_atomidx} {oneaway_atomnames}')
             self.reaction_bonds.append(ReactionBond(atom_idx, in_product_resids, order, bystander_resids, bystander_atomidx, oneaway_resids, oneaway_atomidx))
             intraresidue = in_product_resids[0] == in_product_resids[1]
             self.bond_templates.append(BondTemplate(atom_names, in_product_resnames, intraresidue, order, bystander_resnames, bystander_atomnames, oneaway_resnames, oneaway_atomnames, siblings=TC.get_siblings(atom_idx)))
@@ -671,8 +633,6 @@ class Molecule:
             temp_iresname, temp_jresname = BT.resnames
             temp_bystander_resids = RB.bystander_resids
             temp_oneaway_resids = RB.oneaway_resids
-            # logger.debug(f'temp_iresname {temp_iresname} temp_iname {temp_iname}')
-            # logger.debug(f'temp_jresname {temp_jresname} temp_jname {temp_jname}')
             if (i_atomName, i_resName) == (temp_iname, temp_iresname):
                 ij = [0, 1]
                 break # found it -- stop looking
@@ -710,15 +670,11 @@ class Molecule:
             if inst and temp:  # None's in the bystander lists and oneaways lists should be ignored
                 logger.debug(f'map inst resid {inst} to template resid {temp}')
                 idf = instdf[instdf['resNum'] == inst][['globalIdx','atomName']].copy()
-                # logger.debug(f'idf res {inst}:\n{idf.to_string()}')
                 tdf = tempdf[tempdf['resNum'] == temp][['globalIdx','atomName']].copy()
-                # logger.debug(f'tdf res {temp}:\n{tdf.to_string()}')
                 tdf = tdf.merge(idf, on='atomName', how='inner', suffixes=('_template','_instance'))
-                # logger.debug(f'merged\n{tdf.to_string()}')
                 for i, r in tdf.iterrows():
                     temp_idx = r['globalIdx_template']
                     inst_idx = r['globalIdx_instance']
-                    # logger.debug(f't {temp_idx} <-> i {inst_idx}')
                     # only map template atoms that are identified in the passed in set
                     if temp_idx in ut:
                         ut.remove(temp_idx)
@@ -736,7 +692,7 @@ class Molecule:
             bond: 2-element list-like container of ints
 
         Raises:
-            Exception: if a NaN is found in any selection
+            ValueError: if a NaN atom index is found in the dihedral or pair selections
 
         Returns:
             tuple: copies of the dataframe selections for angles, dihedrals, and 1-4 pairs
@@ -775,52 +731,6 @@ class Molecule:
             str: residue name
         """
         return self.sequence[internal_resid - 1]
-
-    # def inherit_attribute_from_reactants(self,attribute,available_molecules,increment=True,no_increment_if_negative=True):
-    #     """inherit_attribute_from_reactants populate certain atom attributes in molecule from its constituent reactants
-
-    #     :param attribute: _description_
-    #     :type attribute: _type_
-    #     :param available_molecules: _description_
-    #     :type available_molecules: _type_
-    #     :param increment: _description_, defaults to True
-    #     :type increment: bool, optional
-    #     :param no_increment_if_negative: _description_, defaults to True
-    #     :type no_increment_if_negative: bool, optional
-    #     """
-    #     adf=self.TopoCoord.Coordinates.A
-    #     ordered_attribute_idx=[]
-    #     curr_max=0
-    #     # logger.debug(f'{self.name}({adf.shape[0]}) inheriting {attribute} from {self.sequence}')
-    #     # logger.debug(f'available molecules {list(available_molecules.keys())}')
-    #     for i,r in enumerate(self.sequence):
-    #         '''
-    #         for this residue number, read the list of unique atom names
-    #         '''
-    #         namesinres=list(adf[adf['resNum']==(i+1)]['atomName'])
-    #         '''
-    #         access coordinates of standalone residue template with this name 'r' on the list of available molecules
-    #         '''
-    #         rdf=available_molecules[r].TopoCoord.Coordinates.A
-    #         '''
-    #         get the attribute values from residue template
-    #         '''
-    #         x=list(rdf[rdf['atomName'].isin(namesinres)][attribute])
-    #         # logger.debug(f'{r}->{len(x)}')
-    #         '''
-    #         increment these attribute value based on residue number in this molecule
-    #         '''
-    #         if increment:
-    #             i_x=[]
-    #             for y in x:
-    #                 if y>0 or (y<0 and not no_increment_if_negative):
-    #                     i_x.append(y+curr_max)
-    #                 else:
-    #                     i_x.append(y)
-    #             curr_max=max(i_x)
-    #         ordered_attribute_idx.extend(i_x)
-    #     assert len(ordered_attribute_idx)==adf.shape[0]
-    #     adf[attribute]=ordered_attribute_idx
 
     def merge(self, other):
         """Merges TopoCoord from other into self's TopoCoord.
@@ -1011,7 +921,7 @@ class Molecule:
                 v = np.array([[0,-cp[2],cp[1]],[cp[2],0,-cp[0]],[-cp[1],cp[0],0]])
                 v2 = np.dot(v,v)
                 I = np.array([[1.,0.,0.],[0.,1.,0.],[0.,0.,1.]])
-                # R is the rotation matrix that will rotate donb to align with accb
+                # R is the rotation matrix that will rotate Rkj to align with Rih
                 R = I + v + v2 / (1. + c)
                 aligned.rotate(R)
                 Rk = aligned.get_R(otH)
@@ -1044,20 +954,6 @@ class Molecule:
         TC.swap_atom_names(otH, list(otHighestH.keys())[0])
         return myH, otH
 
-    def atoms_w_same_attribute_as(self, find_dict={}, same_attribute='', return_attribute=''):
-        """Returns a list of atom attributes named in return_attribute from atoms that share an attribute named in same_attribute with the atom identified by find_dict.
-
-        Args:
-            find_dict (dict, optional): dictionary of attribute:value pairs that should uniquely identify an atom, defaults to {}
-            same_attribute (str, optional): name of attribute used to screen atoms, defaults to ''
-            return_attribute (str, optional): attribute value to return a list of from the screened atoms, defaults to ''
-
-        Returns:
-            list: list of attribute values
-        """
-        att_val = self.TopoCoord.get_gro_attribute_by_attributes(same_attribute, find_dict)
-        return self.TopoCoord.get_gro_attributelist_by_attributes(return_attribute, {same_attribute: att_val})
-
     def flip_stereocenters(self, idxlist):
         """Flips stereochemistry of atoms in idxlist.
 
@@ -1065,47 +961,6 @@ class Molecule:
             idxlist (list): global indices of chiral atoms
         """
         self.TopoCoord.flip_stereocenters(idxlist)
-
-    def rotate_bond(self, a, b, deg):
-        """Rotates all atoms in molecule on b-side of a-b bond by deg degrees.
-
-        Args:
-            a (int): index of a
-            b (int): index of b
-            deg (float): angle of rotation in degrees
-        """
-        TC = self.TopoCoord
-        A = TC.Coordinates.A
-        branch = TopoCoord()
-        bl = deepcopy(self.TopoCoord.Topology.bondlist)
-        branchidx = bl.half_as_list((a, b), 99)
-        ra = TC.get_R(a)
-        rb = TC.get_R(b)
-        Rab = ra - rb
-        rab = Rab / np.linalg.norm(Rab)
-        O = rb
-        TC.translate(-1 * O)
-        branch.Coordinates.A = A[A['globalIdx'].isin(branchidx)].copy()
-        # do stuff
-        rx, ry, rz = rab
-        az = np.arctan2(ry, rx)   # azimuthal angle of bond axis (radians)
-        ay = np.arctan2(np.sqrt(rx**2 + ry**2), rz)  # polar angle of bond axis (radians)
-        M = (Matrix4()
-           .rot(np.degrees(az),  'z')
-           .rot(np.degrees(ay),  'y')
-           .rot(deg,             'z')
-           .rot(np.degrees(-ay), 'y')
-           .rot(np.degrees(-az), 'z'))
-        branch.rotate(M.m[:3,:3])
-        bdf = branch.Coordinates.A
-        A.loc[A['globalIdx'].isin(branchidx), ['posX', 'posY', 'posZ']] = bdf[['posX', 'posY', 'posZ']]
-        TC.translate(O)
-
-    # def sea_of(self,idx):
-    #     clu=self.atoms_w_same_attribute_as(find_dict={'globalIdx':idx},
-    #                                             same_attribute='sea_idx',
-    #                                             return_attribute='globalIdx')
-    #     return list(clu)
 
     def generate_stereoisomers(self):
         """Generates list of Molecule shells, one for each stereoisomer.
@@ -1122,7 +977,8 @@ class Molecule:
         for p in P:
             si_name = self.name + '-S' + ''.join([str(_) for _ in p])
             if not si_name in self.stereoisomers:
-                logger.debug(f'{si_name} not found in dict of stereoisomers of {self.name}')
+                logger.error(f'{si_name} not found in dict of stereoisomers of {self.name}; '
+                             f'have {sorted(self.stereoisomers)}')
             logger.debug(f'Stereocenter sequence {p} generates stereoisomer {si_name}')
             M = self.stereoisomers[si_name]
             M.origin = self.origin
@@ -1132,11 +988,9 @@ class Molecule:
             M.TopoCoord.write_gro(f'{si_name}.gro')
 
     def generate_conformers(self):
-        """generate_conformers generates this molecule's conformer instances using either gromacs or obabel
-        """
+        """Generates this molecule's conformer instances using either gromacs or obabel."""
         # only generates gro files
         default_gromacs_params = {'ensemble': 'nvt', 'temperature': 600, 'ps': 100, 'begin_at': 50}
-        # if self.nconformers==0: return
         cd = self.conformers_dict
         if not cd: return
         logger.debug(f'{self.name} conformer_dict {cd}')
@@ -1177,7 +1031,6 @@ class Molecule:
                 TC = self.TopoCoord if gro == self.name else self.stereoisomers[gro].TopoCoord
                 TC.vacuum_simulate(outname=f'{compfile}', nsamples=cd['count'], params=params)
                 gro_from_trr(compfile, nzero=nd, outpfx=pfx, b=begin_at)
-            # os.remove(f'{gro}-confs.gro')
             for mname in cfnl:
                 assert os.path.exists(f'{mname}.gro'), f'Error: Conformer coordinates file {mname}.gro not found'
             logger.debug(f'Conformer coordinate filenames {cfnl}')

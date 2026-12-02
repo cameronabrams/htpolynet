@@ -239,6 +239,7 @@ class cure_step(Enum):
     def __str__(self):
         return self.name
     def basename(self):
+        """Returns the step name without its ``cure_`` or ``cap_`` prefix (e.g. 'relax'); None for finished and unknown."""
         name=str(self)
         if 'cap_' in name:
             return name[len('cap_'):]
@@ -246,6 +247,10 @@ class cure_step(Enum):
             return name[len('cure_'):]
 
 class CureState:
+    """Where a CURE run stands: iteration, step, bond counts and search radius.
+
+    Written to ``cure_state.yaml`` after each step so that a run can be resumed.
+    """
     def __init__(self):
         """Generates a new, initialized CureState object.
         """
@@ -305,6 +310,12 @@ class CureState:
         self.bonds_file=''
 
 class CureController:
+    """Drives the pairwise CURE (Connect-Update-Relax-Equilibrate) algorithm.
+
+    Holds the CURE directives from the configuration (with defaults filled in) and a
+    :class:`CureState`, and runs each iteration's bond search, optional drag, topology
+    update, relaxation, and equilibration, followed by capping.
+    """
     default_equilibration_sequence = [ { 'ensemble': 'min' }, 
         { 'ensemble': 'nvt', 'temperature': 600, 'nsteps': 1000 },
         { 'ensemble': 'npt', 'temperature': 600, 'pressure': 1, 'nsteps': 2000 }
@@ -466,7 +477,7 @@ class CureController:
         """
         st=self.state
         logger.debug(f'search_failed? {self.search_failed}')
-        logger.debug(f'cumxlinks {st.cum_nxlinkbonds} maxxlinks {st.max_nxlinkbonds}: {(st.cum_nxlinkbonds>=st.max_nxlinkbonds)}')
+        logger.debug(f'cumxlinks {st.cum_nxlinkbonds} desired {st.desired_nxlinkbonds} (max {st.max_nxlinkbonds}): {(st.cum_nxlinkbonds>=st.desired_nxlinkbonds)}')
         finished=self.search_failed or (st.cum_nxlinkbonds>=st.desired_nxlinkbonds)
         if finished:
             st.step=cure_step.cap_bondsearch
@@ -530,7 +541,7 @@ class CureController:
         """Resets this CureController for the next CURE iteration.
 
         Returns:
-            bool: True if new iteration index exceeds the maximum number of iterations allowed by runtime
+            bool: True if new iteration index reaches the maximum number of iterations allowed by runtime
         """
         i=self.state.iter+1
         self.reset()
@@ -579,16 +590,16 @@ class CureController:
             ess='' if nbonds==1 else 's'
             logger.info(f'Iteration {self.state.iter} will generate {nbdf.shape[0]} new bond{ess}')
             pairs=pd.DataFrame() # empty placeholder
-            ''' compute all lengths '''
+            # compute all lengths
             TC.add_length_attribute(nbdf,attr_name='initial_distance')
-            ''' register all new bonds '''
+            # register all new bonds
             self._register_bonds(nbdf,pairs,f'{opfx}-bonds.csv',bonds_are='identified')
-            ''' declare intention to go to dragging or topology-update '''
+            # declare intention to go to dragging or topology-update
             self.state.step=cure_step.cure_drag if self.dragging_enabled else cure_step.cure_update
         else:
             self.search_failed=True
             logger.info(f'Iteration {self.state.iter}: no eligible bond at radius {self.state.current_radius:.2f} nm; the cure ends here')
-            ''' declare intention to proceed to bond capping '''
+            # declare intention to proceed to bond capping
             self.state.step=cure_step.cap_bondsearch
         self.state._to_yaml()
         logger.debug(f'next: {self.state.step}')
@@ -662,7 +673,7 @@ class CureController:
         self.state._to_yaml()
 
     def _do_equilibrate(self,TC:TopoCoord,gromacs_dict={}):
-        """Manages pre- and post-cure equilibration runs.
+        """Manages the equilibration that ends each CURE iteration and the capping stage.
 
         Args:
             TC (TopoCoord): global system topology and coordinates
@@ -671,14 +682,14 @@ class CureController:
         if self.state.step!=cure_step.cure_equilibrate and self.state.step!=cure_step.cap_equilibrate: return
         d=self.dicts['equilibrate']
         opfx=self._pfx()
-        edr_list=TC.equilibrate(deffnm=f'{opfx}',edict=d,gromacs_dict=gromacs_dict) #,plot_pfx=f'iter-{self.state.iter}-{str(self.state.step)}')
+        edr_list=TC.equilibrate(deffnm=f'{opfx}',edict=d,gromacs_dict=gromacs_dict)
         ens=d['ensemble']
         if ens=='npt':
             plot_pfx=f'iter-{self.state.iter}-{str(self.state.step)}'
             trace('Density',edr_list,outfile=os.path.join(pfs.proj(),f'plots/{plot_pfx}-density.png'),yunits=r'kg/m$^3$')
         if self.state.step==cure_step.cure_equilibrate:
             # go to next iteration -- this whole method is skipped if nbonds==0 in relax
-            self.state.step=cure_step.cure_bondsearch # if not self.search_failed else state.cap_bondsearch
+            self.state.step=cure_step.cure_bondsearch
         elif self.state.step==cure_step.cap_equilibrate:
             self.state.step=cure_step.finished
         self.state._to_yaml()
@@ -693,7 +704,6 @@ class CureController:
         """
         if self.state.step!=cure_step.cap_bondsearch: return
         opfx=self._pfx()
-        # multi: nbdf=self.make_cadidates(...,stage='cap')
         nbdf=self._searchbonds(TC,RL,MD,stage=reaction_stage.cap)
         nbonds=nbdf.shape[0]
         ess='' if nbonds==1 else 's'
@@ -875,7 +885,6 @@ class CureController:
                 ensemble=stg_dict['ensemble']
                 impfx=f'{statename}-{ensemble}' # e.g., drag-min, drag-nvt, drag-npt
                 TC.grompp_and_mdrun(out=f'{stagepfx}-{ensemble}',mdp=f'{impfx}',**gromacs_dict)
-                # logger.debug(f'{TC.files["gro"]}')
                 # the relax stages are the only above-Tg constant-pressure time in
                 # a cure, and until now nothing looked at the density they produce.
                 # Drag runs under restraints, so its density is not comparable.
@@ -1034,7 +1043,6 @@ class CureController:
         if a.max()>b.max():
             logger.warning(f'completion_bias ranks candidates on the B-side residue, but the A side is the more functional one here ({int(a.max())} reactive sites vs {int(b.max())}). The bias will complete B-side residues, which is probably not what was intended; declare the crosslinker as the second reactant to bias toward it.')
 
-    # TODO: move to searchbonds.by; split into make_candidates() and apply_filters()
     def _searchbonds(self,TC:TopoCoord,RL:ReactionList,MD:MoleculeDict,stage=reaction_stage.cure,abs_max=-1,apply_probabilities=False,reentry=False):
         """Manages the search for bonds.
 
@@ -1128,21 +1136,17 @@ class CureController:
                         p.close()
                         p.join()
                         # reassemble final dataframe:
-                        # logger.debug(f'Checking dataframe lengths: {", ".join([str(x.shape[0]) for x in results])}')
                         idf=pd.concat(results,ignore_index=True)
-                        # gromacs_distance(idf,gro,new_column_name='r') # use "gmx distance" to very quickly get all lengths
                         logger.debug(f'{idf.shape[0]} bond-candidate length{ess} avg/min/max: {idf["r"].mean():0.3f}/{idf["r"].min():0.3f}/{idf["r"].max():0.3f}')
                         idf=idf[idf['r']<self.state.current_radius].copy().reset_index(drop=True)
                         ess='' if idf.shape[0]==1 else 's'
                         logger.debug(f'{idf.shape[0]} bond-candidate{ess} with lengths below {self.state.current_radius} nm')
                         p=Pool(processes=ncpu)
                         idf_split=[idf.iloc[s] for s in np.array_split(np.arange(len(idf)),ncpu)]
-                        # logger.debug(f'Decomposed dataframe lengths: {", ".join([str(x.shape[0]) for x in idf_split])}')
                         results=p.map(partial(TC.bondtest_df),idf_split)
                         p.close()
                         p.join()
                         # reassemble final dataframe:
-                        # logger.debug(f'Checking dataframe lengths: {", ".join([str(x.shape[0]) for x in results])}')
                         idf=pd.concat(results,ignore_index=True)
                         if not idf.empty:
                             logger.debug(f'Bond-candidate test outcomes:')
@@ -1155,9 +1159,6 @@ class CureController:
                     logger.debug(f'Examining {idf.shape[0]} bond-candidates of order {order}')
                 if not idf.empty:
                     bdf=pd.concat((bdf,idf),ignore_index=True)
-        # logger.debug('Filtered (by single-bond tests) bonds:')
-        # for ln in bdf.to_string().split('\n'):
-        #     logger.debug(ln)
 
         if stage==reaction_stage.cure and bdf.shape[0]>0:
             reaction_counts=self._completion_bias_counts(adf)
@@ -1173,39 +1174,29 @@ class CureController:
                 if r.ai in unique_atomidx:
                     unique_atomidx.remove(r.ai)
                 else:
-                    # logger.debug(f'Disallowing bond {i} due to repeated atom index {r.ai}')
                     bdf.loc[i,'allowed']=False
                 if r.aj in unique_atomidx:
                     unique_atomidx.remove(r.aj)
                 else:
-                    # logger.debug(f'Disallowing bond {i} due to repeated atom index {r.aj}')
                     bdf.loc[i,'allowed']=False
                 if r.ri in unique_resids:
                     unique_resids.remove(r.ri)
                 else:
-                    # logger.debug(f'Disallowing bond {i} due to repeated residue index {r.ri}')
                     bdf.loc[i,'allowed']=False
                 if r.rj in unique_resids:
                     unique_resids.remove(r.rj)
                 else:
-                    # logger.debug(f'Disallowing bond {i} due to repeated residue index {r.rj}')
                     bdf.loc[i,'allowed']=False
 
             logger.debug(f'{bdf[bdf["allowed"]==False].shape[0]} out of {bdf.shape[0]} bonds disallowed due to repeated atom indexes or residue indexes')
 
             bdf=bdf[bdf['allowed']==True].copy().reset_index(drop=True)
-            # logger.debug('Allowed bonds:')
-            # for ln in bdf.to_string().split('\n'):
-            #     logger.debug(ln)
 
             bdf=TC.bondcycle_collective(bdf,chain_manager=self.chain_manager)
             logger.debug(f'{bdf[bdf["remove-to-uncyclize"]==True].shape[0]} out of {bdf.shape[0]} bonds removed to break nascent cycles')
             bdf=bdf[bdf['remove-to-uncyclize']==False].copy().reset_index(drop=True)
-            # logger.debug('Non-cyclizing bonds:')
-            # for ln in bdf.to_string().split('\n'):
-            #     logger.debug(ln)
 
-            ''' roll the dice '''
+            # roll the dice
             bdf['lucky']=[True for _ in range(bdf.shape[0])]
             if apply_probabilities:
                 dice=seeding.rng('bond-search')
@@ -1216,11 +1207,8 @@ class CureController:
 
             logger.debug(f'{bdf[bdf["lucky"]==True].shape[0]} bonds survive probability application')
             bdf=bdf[bdf['lucky']==True].copy().reset_index(drop=True)
-            # logger.debug('Lucky bonds:')
-            # for ln in bdf.to_string().split('\n'):
-            #     logger.debug(ln)
 
-            ''' apply the stated limit '''
+            # apply the stated limit
             if abs_max>-1:
                 if abs_max<bdf.shape[0]:
                     # .loc[:abs_max] is label-inclusive and kept abs_max+1 bonds

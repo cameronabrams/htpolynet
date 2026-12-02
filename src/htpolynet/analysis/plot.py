@@ -186,9 +186,7 @@ def global_trace(df, names, outfile='plot.png', transition_times=[], markers=[],
     fig, ax = plt.subplots(len(names),1,figsize=size)
     plt.xlabel('time (ps)')
     cmapname = kwargs.get('colormap','plasma')
-    # yunits=kwargs.get('yunits',None)
     cmap = _get_cmap(cmapname)
-    # print(f'in global_trace:\n{df.head().to_string()}')
 
     interval_times = []
     if interval_labels:
@@ -222,8 +220,6 @@ def global_trace(df, names, outfile='plot.png', transition_times=[], markers=[],
                 colors=[cmap(i/len(transition_times)) for i in range(len(transition_times))]
                 ylim=out_ax.get_ylim()
                 out_ax.vlines(transition_times,ylim[0],ylim[1],color=colors,linewidth=0.75,alpha=0.5)
-                # for x,l in zip(interval_times,interval_labels):
-                #     out_ax.text(x,0.9*ylim[1],l,fontsize=8)
             in_ax.plot(marked_df['time(ps)'], marked_df[colname], label=colname)
             ylabel=colname
             if ylabel in units: ylabel+=f' ({units[ylabel]})'
@@ -240,9 +236,6 @@ def global_trace(df, names, outfile='plot.png', transition_times=[], markers=[],
                 colors=[cmap(i/len(transition_times)) for i in range(len(transition_times))]
                 ylim=in_ax.get_ylim()
                 in_ax.vlines(in_tt,ylim[0],ylim[1],color=colors,linewidth=0.75,alpha=0.5)
-                # for x,l in zip(interval_times,interval_labels):
-                #     if L<x<R:
-                #         out_ax.text(x,0.9*ylim[1],l,fontsize=8)
     else:
         fig,ax=plt.subplots(len(names),1,figsize=size)
         for i,colname in enumerate(names):
@@ -263,7 +256,6 @@ def global_trace(df, names, outfile='plot.png', transition_times=[], markers=[],
                 ylim=the_ax.get_ylim()
                 the_ax.vlines(transition_times,ylim[0],ylim[1],color=colors,linewidth=0.5,alpha=0.5)
 
-    # plt.xlabel('time(ps)')
     if legend:
         plt.legend(loc='right')
     plt.savefig(outfile)
@@ -452,7 +444,7 @@ def network_graph(G,filename,**kwargs):
     plt.close(fig)
     logging.disable(logging.NOTSET)
 
-# below are representive diagnostic output lines to establish extraction patterns
+# below are representative diagnostic output lines to establish extraction patterns
 _template_1='2026-05-29 04:26:48,821 htpolynet.core.runtime.my_logger INFO> ********* Connect-Update-Relax-Equilibrate (CURE) begins **********'
 # Match on log-level + distinctive message tokens, NOT the module path.
 # The module path token (index 2) was historically included here but kept
@@ -520,7 +512,6 @@ def diagnostics_graphs(logfiles, filename, **kwargs):
         counter=0
         for l in lines:
             if _token_match(l,_template_1,_template_1_token_idx):
-                # print('you should only see this once')
                 counter+=1
                 assert not counter>1
                 data['time'].append(datetime.strptime(' '.join(l.split()[0:2]),'%Y-%m-%d %H:%M:%S,%f'))
@@ -529,7 +520,6 @@ def diagnostics_graphs(logfiles, filename, **kwargs):
                 data['nbonds'].append(0)
             elif _token_match(l,_template_2,_template_2_token_idx):
                 data['time'].append(datetime.strptime(' '.join(l.split()[0:2]),'%Y-%m-%d %H:%M:%S,%f'))
-                # print('data tok',f'{l.split()}')
                 _parse_data(data,l,_template_2_data_idx)
             elif _ring_begin_re.search(l):
                 counter+=1
@@ -582,7 +572,6 @@ def diagnostics_graphs(logfiles, filename, **kwargs):
         ax[0].scatter(df[logfile]['elapsed'], df[logfile]['conv'], label=logfile)
         ax[1].scatter(df[logfile]['iter'], df[logfile]['elapsed'], label=logfile)
         ax[2].scatter(df[logfile]['iter'], df[logfile]['conv'], label=logfile)
-    # plt.legend()
     plt.savefig(filename)
     plt.close(fig)
     logging.disable(logging.NOTSET)
@@ -647,7 +636,7 @@ def build_plots(args):
             G = init_molecule_graph(p)
             n = 1
             while os.path.exists(os.path.join(p, f'systems/iter-{n}/2-cure_update-bonds.csv')):
-                logger.info(f'iter-{n}/2-cure_update-bonds.csv')
+                logger.info(f'reading bonds from iter-{n}/2-cure_update-bonds.csv')
                 g=graph_from_bondsfile(os.path.join(p, f'systems/iter-{n}/2-cure_update-bonds.csv'))
                 G = nx.compose(G,g)
                 if 'g' in plot_types: 
@@ -658,13 +647,11 @@ def build_plots(args):
             clu = clusters(G)
             clu.to_csv(os.path.join(p, 'clusters.csv'), sep=' ', header=True, index=False)
             logger.info(f'{os.path.join(p,"clusters.csv")} created.')
-            # cluster_plot(clu,os.path.join(p,"clusters.png"))
         if 'n' in plot_types:
             am = mwbxl(G)
             logger.info(f'Avg homo-N between xlinks: {np.average(am["n"], weights=am["counts"]):.2f}')
             am.to_csv(os.path.join(p, 'dist_bw_xlinks.csv'), sep=' ', index=False, header=True)
             logger.info(f'{os.path.join(p, "dist_bw_xlinks.csv")} created.')
-            # dist_bw_xlinks_plot(am,os.path.join(p,"dist_bw_xlinks.png"))
 
 def do_tg_plots(phases,projdirs,outfile='tg.png',save_data='data.csv',n_points=[10,20]):
     """Tg from each ladder's density curve, by the two-line crossing.
@@ -994,12 +981,10 @@ def post_plots(args):
         # command used to exit 0 having written nothing (htpolynet-sweep, 2026-10-15)
         raise ValueError('plots post needs the postsim config that ran the stages: --cfg postsim.yaml')
     phases=[]
-    # print(args.cfg)
     for c in args.cfg:
         with open(c,'r') as f:
             phases+=yaml.safe_load(f)
     phasenames=[list(x.keys())[0] for x in phases]
-    # print(phasenames)
     mdf=[]
     for p in args.proj:
         if 'anneal' in phasenames and 'equilibrate' in phasenames:
@@ -1024,7 +1009,6 @@ def post_plots(args):
         logger.info(f'mean density {m.mean():.0f} kg/m^3 ({m.mean()/1000.0:.3f} g/cc)')
 
     ladder_phases=[idx for idx, value in enumerate(phasenames) if value == 'ladder']
-    # print(ladder_phases)
     if len(ladder_phases)>0: # perform Tg calculations on each phase
         do_tg_plots([phases[i] for i in ladder_phases],args.proj,n_points=n_points)
 

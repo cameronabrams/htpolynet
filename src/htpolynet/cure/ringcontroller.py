@@ -78,11 +78,24 @@ class RingCureState:
         self.total_groups = total_groups
 
     def to_yaml(self, filename):
+        """Writes this state's attributes to a YAML file.
+
+        Args:
+            filename (str): name of file to write
+        """
         with open(filename, 'w') as f:
             yaml.dump(self.__dict__, f)
 
     @classmethod
     def from_yaml(cls, filename):
+        """Reads a state written by :meth:`to_yaml`.
+
+        Args:
+            filename (str): name of file to read
+
+        Returns:
+            RingCureState: the state
+        """
         with open(filename) as f:
             d = yaml.safe_load(f)
         # the attribute reads better as .iter, which is not what the constructor calls it
@@ -141,6 +154,12 @@ class RingController:
     # ---- what the loop decides, all of it testable without MD ----
 
     def setup(self, total_groups, max_radius):
+        """Records the system's total reactive groups and, unless configured, the largest search radius.
+
+        Args:
+            total_groups (int): reactive groups in the system, counted reacted or not
+            max_radius (float): search-radius ceiling in nm, used when ``max_radius`` is 0
+        """
         self.state.total_groups = total_groups
         if not self.dicts['max_radius']:
             self.dicts['max_radius'] = max_radius
@@ -343,7 +362,7 @@ class RingController:
         network then carries for good.
 
         Declining costs almost nothing.  The groups stay unreacted and are offered again
-        next iteration, by which time the neighbourhood has moved; only if they can never
+        next iteration, by which time the neighborhood has moved; only if they can never
         close does the cure lose them, which is the right outcome.
 
         The combination itself is recorded for :meth:`_drop_declined`, which prefers not
@@ -603,7 +622,7 @@ class RingController:
         produced by this stage and :meth:`relax` running against the ladder topology,
         restraints loaded and rings unbonded, so the box was responding to the wrong
         system.  They are left here only because the shape of the argument survives:
-        a cure is not just shrinkage.  A cure is not just shrinkage -- the hot stages enlarge the
+        a cure is not just shrinkage -- the hot stages enlarge the
         box and the cold stage pulls it back -- which is why path length rather than net
         is the statistic to look at, and why the surrogate route travels three to nine
         times further in box length than it ends up moving.
@@ -649,8 +668,8 @@ class RingController:
 
         Every batch of rings but the last is relaxed twice: once by :meth:`relax` as
         soon as its bonds exist, and again -- much harder -- by the next iteration's
-        closure ladder, which is eight minimizations and 16 ps at 600 K against relax's
-        one minimization and 4 ps at 300 K.  The final batch only ever gets the first,
+        closure ladder, which with the default directives is eight minimizations and 8 ps
+        at 600 K against relax's one minimization and 3 ps at 600 K.  The final batch only ever gets the first,
         and whatever the cure ends on goes straight into postcure.
 
         Measured by htpolynet-study on three 2.11.1 builds, all of which ended on a
@@ -728,12 +747,12 @@ class RingController:
             stats = map_product_from_template(TC, template, rmap, new_bonds=ring_bonds,
                                               name_maps=nmap, atom_names=atom_names)
             touched.update(stats['atoms'])
-        # the splice replaces charges wholesale over three residues at a time, so the
-        # molecules it touched have to be brought back to neutral
         # Topology.rings is template-derived and nothing else updates it, so a triazine
         # formed here is invisible to every ring-aware check until it is registered
         for n in range(len(chosen)):
             TC.Topology.rings.append(Ring(_ring_atoms(bdf, n)))
+        # the splice replaces charges wholesale over three residues at a time, so the
+        # molecules it touched have to be brought back to neutral
         neutralize_touched_fragments(TC, touched)
         for r in bdf.itertuples():
             for idx in (int(r.ai), int(r.aj)):

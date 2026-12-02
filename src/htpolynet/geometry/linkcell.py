@@ -16,13 +16,13 @@ class Linkcell:
 
     Workflow:
         1. ``create(cutoff, box)``  — build the grid geometry and precompute
-           per-cell neighbour lists.
-        2. ``assign(A, mask)``      — vectorised, in-place assignment of
+           per-cell neighbor lists.
+        2. ``assign(A, mask)``      — vectorized, in-place assignment of
            ``linkcell_idx`` to every atom row in *A* that satisfies *mask*;
            all other rows get ``linkcell_idx = -1``.
         3. ``neighbor_cell_set(ci)`` — returns the set of cell indices
            (including *ci* itself) that are spatially adjacent to cell *ci*.
-        4. ``nearby_atom_ids(A, cell_set)`` — vectorised ``isin`` query;
+        4. ``nearby_atom_ids(A, cell_set)`` — vectorized ``isin`` query;
            returns the ``globalIdx`` values of atoms assigned to any cell in
            *cell_set*.
 
@@ -40,7 +40,7 @@ class Linkcell:
     # ------------------------------------------------------------------
 
     def create(self, cutoff, box, origin=np.array([0., 0., 0.])):
-        """Build the link-cell grid and precompute per-cell neighbour lists.
+        """Build the link-cell grid and precompute per-cell neighbor lists.
 
         Args:
             cutoff (float): minimum cell side length (nm)
@@ -66,7 +66,7 @@ class Linkcell:
         )
 
     def make_neighborlists(self):
-        """Precompute per-cell neighbour lists (26 neighbours each, with PBC)."""
+        """Precompute per-cell neighbor lists (26 neighbors each, with PBC)."""
         n = self.cellndx.shape[0]
         self.neighborlists = [[] for _ in range(n)]
         for C in self.cellndx:
@@ -85,7 +85,7 @@ class Linkcell:
 
         All atoms start with ``linkcell_idx = -1``.  Those selected by
         *mask* (a boolean Series aligned with *A*) are assigned the correct
-        cell index via a single vectorised numpy operation.
+        cell index via a single vectorized numpy operation.
 
         Args:
             A (pd.DataFrame): atom data frame; must contain posX/posY/posZ
@@ -125,7 +125,7 @@ class Linkcell:
             cell_idx (int): scalar cell index
 
         Returns:
-            set: neighbour cell indices plus *cell_idx*
+            set: neighbor cell indices plus *cell_idx*
         """
         return set(self.neighborlists[cell_idx]) | {cell_idx}
 
@@ -150,16 +150,12 @@ class Linkcell:
         nc = self.ncells
         return int(C[0] * nc[1] * nc[2] + C[1] * nc[2] + C[2])
 
-    def cellndx_of_ldx(self, i):
-        """Return (i,j,k)-index of cell with scalar index i."""
-        return self.cellndx[i]
-
     def cellndx_in_structure(self, C):
         """Return True if (i,j,k)-index C is within the grid."""
         return all(np.zeros(3) <= C) and all(C < self.ncells)
 
     def neighbors_of_cellndx(self, Ci):
-        """Return the 26 (i,j,k)-index neighbours of cell Ci, with PBC wrapping."""
+        """Return the 26 (i,j,k)-index neighbors of cell Ci, with PBC wrapping."""
         assert self.cellndx_in_structure(Ci), \
             f'Error: cell {Ci} outside of cell structure {self.ncells}'
         retlist = []
@@ -176,35 +172,7 @@ class Linkcell:
             retlist.append(nCi)
         return retlist
 
-    def cellndx_of_point(self, R):
-        """Return the (i,j,k) cell index of point R (uses pbc_wrapper)."""
-        wrapR, bl = self.pbc_wrapper(R)
-        C = np.floor(wrapR * np.reciprocal(self.celldim)).astype(int)
-        lowdim = (C < np.zeros(3).astype(int)).astype(int)
-        hidim = (C >= self.ncells).astype(int)
-        if any(lowdim) or any(hidim):
-            logger.warning(f'Warning: point {R} maps to out-of-bounds-cell {C} ({self.ncells})')
-        C += lowdim
-        C -= hidim
-        return C
-
-    def point_in_cellndx(self, R, C):
-        """Return True if point R is located in cell C."""
-        LL, UU = self.corners_of_cellndx(C)
-        wrapR, bl = self.pbc_wrapper(R)
-        return all(wrapR < UU) and all(wrapR >= LL)
-
     def corners_of_cellndx(self, C):
         """Return lower-left and upper-right corners of cell C."""
         LL = self.cells[C[0], C[1], C[2]]
         return np.array([LL, LL + self.celldim])
-
-    def are_cellndx_neighbors(self, Ci, Cj):
-        """Return True if cells Ci and Cj are adjacent (with PBC)."""
-        assert self.cellndx_in_structure(Ci)
-        assert self.cellndx_in_structure(Cj)
-        dij = Ci - Cj
-        low = (dij < -self.ncells / 2).astype(int)
-        hi = (dij > self.ncells / 2).astype(int)
-        dij += (low - hi) * self.ncells
-        return all(x in [-1, 0, 1] for x in dij)

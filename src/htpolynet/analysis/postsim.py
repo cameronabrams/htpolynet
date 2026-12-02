@@ -23,7 +23,7 @@ logger=logging.getLogger(__name__)
 
 class PostSimMD:
     """ Generic class for handling post-cure md simulations; this one just does simple NPT MD equilibration;
-    Classes that inherit from this class should define their own default_params and build_npt
+    Classes that inherit from this class should define their own default_params and build_mdp
     """
     default_params={
         'subdir': f'{pfs.Dirs.postsim}/equilibrate',
@@ -60,7 +60,7 @@ class PostSimMD:
         """Handles executing the postsim MD simulation.
 
         Args:
-            mdp_pfx (str): filename prefix for output files, defaults to 'npt'
+            mdp_pfx (str): basename of the mdp file this stage writes and runs, defaults to 'npt'
         """
         p=self.params
         logger.debug(f'do {p}')
@@ -411,9 +411,11 @@ class PostSimShear(PostSimMD):
     modulus is the slope of tensile stress against tensile strain.
 
     ``direction`` names the plane: ``xy`` shears the x face along y (box element YX),
-    ``xz`` and ``yz`` likewise.  The normal pressures stay coupled at ``P`` while the
-    off-diagonal is driven, because the anisotropic barostat is given zero
-    compressibility off the diagonal and so does not fight the deformation.
+    ``xz`` and ``yz`` likewise.  With the default ``coupling: clamped``, the anisotropic
+    barostat has zero compressibility off the diagonal and on the one Cartesian
+    component the shear moves, so it does not fight the deformation; the other two
+    normal directions stay coupled at ``P``.  ``coupling: isochoric`` runs with no
+    barostat at all.
     """
     # box element driven, the box length the strain is measured against, and the two
     # energy terms to trace, per shear plane.  The deform slot order is Gromacs'

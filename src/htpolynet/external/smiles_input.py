@@ -7,9 +7,11 @@ Two code paths are supported:
   (the container ships OpenBabel; ``htpolynet`` requires it on PATH).
 
 * ``rdkit`` — parses SMILES atom-mapping tokens (``[CH2:1]=[CH:2]c1ccccc1``)
-  and renames mapped atoms via ``reactive_atoms``.  Used automatically when
-  the SMILES contains atom-mapping syntax and RDKit is importable; otherwise
-  htpolynet falls back to the obabel path.
+  and renames mapped atoms via ``reactive_atoms``.  Used whenever the SMILES
+  contains atom-mapping syntax and the constituent gives ``reactive_atoms``.
+  RDKit is a required dependency; if it cannot be imported, htpolynet falls
+  back to the obabel path only when ``rename_atoms`` is also given, and
+  otherwise stops with an error.
 
 Author: Cameron F. Abrams <cfa22@drexel.edu>
 """
@@ -334,13 +336,13 @@ def _rdkit_path(name, smiles, reactive_atoms, output_path, activate=()):
         os.unlink(sdf_path)
     mol2 = res.stdout
     mol2 = _set_residue_name(mol2, name)
-    # RDKit's PDB writer assigns unique per-element names (C1, C2, ...) that
-    # obabel propagates into the mol2.  Reset every atom name to its element
+    # The atom names obabel writes into the mol2 (e.g. numbered per-element
+    # names, C1, C2, ...) are not the user's.  Reset every atom name to its element
     # symbol so the only renamed atoms are the ones the user marked.
     mol2 = _reset_names_to_element(mol2)
 
     # Convert mapNum→target_name into 1-based mol2 index→target_name.
-    # obabel keeps PDB atom order, so RDKit's GetIdx (0-based) +1 lines up.
+    # obabel keeps the SDF's atom order, so RDKit's GetIdx (0-based) +1 lines up.
     index_to_name = {map_to_idx[m] + 1: nm for m, nm in reactive_atoms.items()
                      if m in map_to_idx}
     missing = set(reactive_atoms) - set(map_to_idx)

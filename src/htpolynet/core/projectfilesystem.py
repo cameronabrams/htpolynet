@@ -2,7 +2,6 @@
 
 Author: Cameron F. Abrams <cfa22@drexel.edu>
 """
-import glob
 import importlib.resources
 import logging
 import os
@@ -74,9 +73,9 @@ class SystemLibrary:
     def get_example_names(self):
         """Returns sorted list of example names available in the depot.
 
-        Recognises self-contained .yaml configs, legacy .sh scripts, and
-        legacy .tgz tarballs; returns unique names (without extension) in
-        numeric-prefix order.
+        Recognizes self-contained .yaml configs, legacy .sh scripts, and
+        legacy .tgz tarballs (fetch-example copies only the .yaml); returns
+        unique names (without extension), sorted.
 
         Returns:
             list: example names without extension
@@ -679,15 +678,6 @@ def proj():
         str: project directory path
     """
     return _PFS_.projPath
-
-
-def local_data_searchpath():
-    """Returns root and project paths for local data searches.
-
-    Returns:
-        list: [rootPath, projPath]
-    """
-    return [_PFS_.rootPath, _PFS_.projPath]
 
 
 def get_molecule_info():

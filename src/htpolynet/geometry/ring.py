@@ -2,37 +2,17 @@
 
 Author: Cameron F. Abrams <cfa22@drexel.edu>
 """
-# Pierced rings
-# Cameron F. Abrams cfa22@drexel.edu
-#
 # How to use (suggested):
 #
-# 1. Create a list of rings from a coordinate snapshot:
-#    Suppose X is an Nx3 numpy array ordered such
-#    that each consecutive group of six elements are
-#    the positions of carbon atoms of a phenyl ring.
-#    Then
+# 1. Build a RingList of atom-index rings, e.g. RingList(G) from a bond graph G,
+#    and load their coordinates with RingList.injest_coordinates(A), where A is
+#    the atom dataframe.  This computes each ring's center, normal and
+#    planarity.
 #
-#    Rings=[]
-#    for i in range(0,len(X),6):
-#        Rings.append(Ring(np.array([X[i+j] for j in range(6)]))
+# 2. For a candidate bond whose endpoints are the rows of a 2x3 array P, ask
+#    each ring  pierced, point = R.pierced_by(P)  and stop at the first True.
 #
-#    This can be done once per CURE iteration as long as R is
-#    in scope.
-#
-# 2. Now, suppose B is a 2x3 numpy array containing coordinates
-#    of two atoms that are a potential bond.  Cast this as a 
-#    Segment, and then loop over Rings until a piercing is found
-#   
-#    S=Segment(B)
-#    for R in Rings:
-#        pierced,P=R.segint(S)
-#        if pierced:
-#            # print some message
-#            # set some "not allowed to bond" flag
-#            break
-#    
-# IMPORTANT NOTE: no MIC is used here, so all 
+# IMPORTANT NOTE: no MIC is used here, so all
 # coordinates must be unwrapped into the *same*
 # periodic image!
 #
@@ -58,19 +38,6 @@ def lawofcos(a,b):
     """
     return np.dot(a,b)/np.sqrt(np.dot(a,a)*np.dot(b,b))
 
-class Segment:
-    """ a segment object owns a list of Points P with two elements representing segment endpoints, and a vector that points from the first point to the second, V
-    """
-    def __init__(self,P):
-        """Generates a new Segment object from the points in container P.
-
-        Args:
-            P (list): listlike container of two points, each of which is a 3-dimensional numpy array
-        """
-        self.P=P.copy()
-        # will need to recompute this when molecules are shifted
-        self.V=self.P[1]-self.P[0] # p1=p0+t*(p1-p0)
-
 class Ring:
     def __init__(self,idx):
         """Generates a Ring object from the list of atom globalIdx.
@@ -94,7 +61,7 @@ class Ring:
         and all treadmilled version of that reversed list.
 
         Args:
-            P (list): list of ints
+            idx (list): list of ints
         """
         self.idx=idx.copy()
         assert(all([type(x)==int for x in self.idx]))
@@ -105,21 +72,16 @@ class Ring:
 
     def injest_coordinates(self,A,idx_key='globalIdx',pos_key=['posX','posY','posZ']):
         self.P=np.array(A[A[idx_key].isin(self.idx)][pos_key].values)
-        # logger.debug(f'P {self.P}')
         self.O=np.mean(self.P,axis=0)
-        # logger.debug(f'O {self.O}')
         iR=Ring(list(range(len(self.idx))))
         a=iR.treadmill()
         self.B=[]
         for i,j in zip(iR.idx,next(a)):
             b=self.P[i]-self.P[j]
-            # logger.debug(f'R-{self.idx[i]}-{self.idx[j]}: {b}')
             self.B.append(b)
-            # logger.debug(f'R-{self.idx[i]}-{self.idx[j]}: {self.B[-1]}')
         self.B=np.array(self.B)
-        # logger.debug(f'B {self.B}')
         # Approximate the normal unit vector of the plane of the ring
-        # by averaging cross-products of all adjacent origin-to-vertex
+        # by averaging cross-products of successive edge (vertex-to-vertex)
         # vectors.  This orients the unit vector such that it is 
         # in the +z direction in the local coordinate system defined
         # by the ring with vertices ordered in the counter-clockwise
@@ -128,13 +90,10 @@ class Ring:
         self.C=[]
         for i,j in zip(iR.idx,next(a)):
             c=np.cross(self.B[i],self.B[j])
-            # logger.debug(f'C-{self.idx[i]}-{self.idx[j]}: {c}')
             self.C.append(c)
         self.C=np.array(self.C)
-        # logger.debug(f'C {self.C}')
         n=np.sum(self.C,axis=0)
         self.n=n/np.linalg.norm(n)
-        # logger.debug(f'n {self.n}')
         # compute planarity as average of all
         # cross-i-cross-i+1 dot products
         a=iR.treadmill()
@@ -147,15 +106,7 @@ class Ring:
         # get the d for n-dot-r + d = 0 equation of the plane
         # n[0]*(x-O[0])+n[1]*(y-O[1])+n[2]*(z-O[2])=0
         # n[0]*x + n[1]*y + n[2]*z - (n[0]*O[0]+n[1]*O[1]+n[2]*O[2]) = 0
-        self.d=-np.dot(self.n,self.O)        
-        # self.vP=[]
-        # for v in self.P:
-        #     r=v-self.O
-        #     p=r-np.dot(r,self.n)*self.n
-        #     newv=p+self.O
-        #     self.vP.append(newv)
-        # self.vP=np.array(self.vP)
-        # logger.debug(f'vP {self.vP}')
+        self.d=-np.dot(self.n,self.O)
 
     def treadmill(self):
         """ yield the treadmilled versions of the list """
@@ -165,7 +116,6 @@ class Ring:
     def __eq__(self,other):
         check1=any([self.idx==other.idx] + [self.idx==x for x in other.treadmill()])
         check2=any([self.idx==other.idx[::-1]]+[self.idx==x[::-1] for x in other.treadmill()])
-        # logger.debug(f'checking ring eq: {str(self)}=={str(other)}? {check1} and {check2}')
         return check1 or check2
     
     def __str__(self):
@@ -204,18 +154,15 @@ class Ring:
         denom=np.linalg.norm(np.dot(self.n,V)*self.n) # length of vector from P[1] to P[0] projected onto normal
         OP=np.dot(self.n,P[0]-self.O)*self.n # normal vector from plane to P[0]
         numer=np.linalg.norm(OP) # length of normal vector from plane to P[0]
-        # logger.debug(f'numer {numer} denom {denom}')
         t=-1.0
         if denom>1.e-13:
             t=numer/denom # a fraction if P[0] and P[1] are on either side of the plane
-        # logger.debug(f't {t}')
         if 0<t<1:
             # compute point in ring plane that marks intersection with this vector
             # V=P[0]-P[1]
             # P[1]=P[0]-V
             # intersection point = P[0]-t*V
             PP=P[0]-t*V
-            # logger.debug(f'PP {PP}')
             # determine if PP is inside ring:
             # compute the series of unit-vector cross-products v(i)-PP-v((i+1)%N)
             # sum will have a large component along normal vector if yes, essentially 0 if no
@@ -229,7 +176,6 @@ class Ring:
                 sumC+=c/np.linalg.norm(c)
             tst=np.dot(self.n,sumC/len(iR.idx))
             is_inside=np.all(np.isclose([tst],[1.0]))
-            # logger.debug(f'tst {tst} is_inside {is_inside}')
             return is_inside,PP
         return False,np.ones(3)*np.nan
 

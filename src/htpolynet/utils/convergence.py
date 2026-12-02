@@ -84,14 +84,14 @@ def integrated_autocorrelation_time(x):
 def corrected_sem(x):
     """Standard error of the mean, corrected for autocorrelation.
 
-    Args:
-        x (array-like): the series
-
     Note that this cannot itself detect "the window is too short to judge".
     Truncating the autocorrelation sum at lag ``n//2`` caps ``tau_int`` at
     roughly ``n/3``, so ``n_effective`` floors near 3 even for a pure ramp or
     step -- a guard on it would never fire.  The protection against judging a
     short window is ``min_samples`` in :func:`series_converged`.
+
+    Args:
+        x (array-like): the series
 
     Returns:
         tuple: (sem, tau_int, n_effective); sem is None only for fewer than two samples

@@ -171,7 +171,7 @@ def _add_run_options(p, loglevel='debug'):
 
 
 def _add_runtime_args(p, loglevel='debug'):
-    """Adds the common arguments shared by the run and parameterize subcommands."""
+    """Adds the run subcommand's arguments: the positional config plus the shared run options."""
     p.add_argument('config',type=str,default=None,help='input configuration file in YAML format')
     _add_run_options(p, loglevel=loglevel)
 
@@ -294,7 +294,7 @@ def _build_parser():
         ('run',              run,              'build a system using instructions in the config file and any required molecular structure inputs (use --param-only to stop after parameterization)'),
         ('info',             info,             'print version, software, and library information'),
         ('plots',            plots,            'generate plots summarizing aspects of the current completed build'),
-        ('fetch-example',    fetch_example,    'fetch and unpack example(s): '+', '.join(f'"{x}"' for x in example_names)),
+        ('fetch-example',    fetch_example,    'fetch example config(s): '+', '.join(f'"{x}"' for x in example_names)),
         ('input-check',      input_check,      'report the number of atoms that would be in the initial system based on config'),
         ('postsim',          postsim,          'perform specified post-cure MD simulations on final results in one or more project directories'),
         ('analyze',          analyze,          "perform 'gmx <command>' style analyses specified in the config file"),

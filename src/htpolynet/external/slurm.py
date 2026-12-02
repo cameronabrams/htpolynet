@@ -52,7 +52,7 @@ def generate_script(config_file, slurm_cfg, run_args,
         if val is not None:
             lines.append(f'#SBATCH --{flag}={val}')
 
-    # --- pass-through directives (unrecognised keys) ---
+    # --- pass-through directives (unrecognized keys) ---
     for key, val in slurm_cfg.items():
         if key not in _KNOWN_KEYS:
             lines.append(f'#SBATCH --{key.replace("_", "-")}={val}')

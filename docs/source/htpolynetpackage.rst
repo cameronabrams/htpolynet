@@ -258,6 +258,11 @@ htpolynet.utils
    :undoc-members:
    :show-inheritance:
 
+.. automodule:: htpolynet.utils.convergence
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. automodule:: htpolynet.utils.dataframetools
    :members:
    :undoc-members:

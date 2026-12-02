@@ -56,10 +56,8 @@ def density_from_gro(gro,mollib='./lib/molecules/parameterized',units='SI'):
         fac=mfac/vfac
     return fac*mass/volume
 
-""" These globals are used in traversing a project directory to extract data from edr files """
+# These globals are used in traversing a project directory to extract data from edr files
 _system_dirs=['densification','precure',r'iter-{iter:d}','capping','postcure']
-_postsim_dirs=['anneal','equilibrate']
-_measurement_dirs=['Tg','E']
 _md_ensembles={'nvt':['Temperature','Potential'],'npt':['Temperature','Potential','Density'],'default':['Temperature','Potential']}
 _indir_pfx={}
 _indir_pfx['densification']=[r'densified-{ens:s}',r'densified-repeat-{repeat:d}-{ens:s}']
@@ -83,7 +81,6 @@ def _concat_from_edr(df,edr,names,add=[],add_if_missing=[('Density',0.0)]):
     xshift=0.0
     if not df.empty: xshift=df.iloc[-1]['time(ps)']
     if len(names)==0: return df,xshift
-    # print(f'{add_if_missing}')
     this_df=gmx_energy_trace(edr,names,xshift=xshift)
     for m in add:
         nm,val=m
@@ -126,7 +123,10 @@ def density_evolution(proj_dir):
         proj_dir (str): name of complete project directory
 
     Returns:
-        pandas.DataFrame: the dataframe
+        tuple: (df, transition_times, markers, interval_labels) -- the traces, the
+            times at which each run segment begins, the times at which each cure
+            iteration begins, and the edr prefix of each segment; None if proj_dir
+            does not exist
     """
     if not os.path.exists(proj_dir): return
     sysd=os.path.join(proj_dir,'systems')
@@ -137,10 +137,8 @@ def density_evolution(proj_dir):
     markers=[]
     nbonds=0
     for subd in _system_dirs:
-        # print(f'subd {subd}')
         if subd==r'iter-{iter:d}' or subd=='capping' or subd=='densification':
-            # loooking for iterations
-            # print(iter_mark0)
+            # looking for iterations
             iter=1
             iter_subd_rel=subd if subd in ['capping','densification'] else subd.format(iter=iter)
             iter_subd=os.path.join(sysd,iter_subd_rel)
@@ -157,38 +155,30 @@ def density_evolution(proj_dir):
                         if os.path.exists(os.path.join(iter_subd,'6-cap_update-bonds.csv')):
                             bdf=pd.read_csv(os.path.join(iter_subd,'6-cap_update-bonds.csv'),sep=r'\s+',header=0,index_col=None)
                             nbonds+=bdf.shape[0]
-                # print(f'iter_subd {iter_subd} dirkey {dirkey}')
                 for pfx in _indir_pfx[dirkey]:
-                    # print(f'pfx {pfx}')
                     if r'stage' in pfx or r'repeat' in pfx:
                         stg=1
                         stg_present=any([os.path.exists(os.path.join(iter_subd,pfx.format(stage=stg,repeat=stg,ens=x))+r'.edr') for x in _md_ensembles])
-                        # print(f'{iter_subd} {stg} {pfx} stg_present {stg_present}')
                         while stg_present:
                             for ens,qtys in _md_ensembles.items():
                                 edr_pfx=os.path.join(iter_subd,pfx.format(stage=stg,repeat=stg,ens=ens))
                                 gro=edr_pfx+r'.gro'
-                                # print(edr_pfx,os.path.exists(edr_pfx+r'.edr'))
                                 if os.path.exists(edr_pfx+r'.edr'):
                                     density=0.0
                                     if ens!='npt':
                                         if os.path.exists(gro):
                                             density=density_from_gro(gro,os.path.join(proj_dir,'molecules/parameterized'))
-                                            # print(f'density from gro {density}')
                                     df,xshift=_concat_from_edr(df,edr_pfx,qtys,add=[('nbonds',nbonds)],add_if_missing=[('Density',density)])
                                     transition_times.append(xshift)
                                     interval_labels.append([edr_pfx])
                             stg+=1
                             stg_present=any([os.path.exists(os.path.join(iter_subd,pfx.format(stage=stg,repeat=stg,ens=x))+r'.edr') for x in _md_ensembles])
-                            # print(f'->{iter_subd} {stg} {pfx} stg_present {stg_present}')
                     elif r'equil' in pfx or r'densif' in pfx:
                         eq_present=any([os.path.exists(os.path.join(iter_subd,pfx.format(ens=x))+r'.edr') for x in _md_ensembles])
-                        # print(f'{iter_subd} eq_present? {eq_present}')
                         if eq_present:
                             for ens,qtys in _md_ensembles.items():
                                 edr_pfx=os.path.join(iter_subd,pfx.format(ens=ens))
                                 gro=edr_pfx+r'.gro'
-                                # print(edr_pfx,os.path.exists(edr_pfx+r'.edr'),ens,qtys)
                                 if os.path.exists(edr_pfx+r'.edr'):
                                     density=0.0
                                     if ens!='npt':
@@ -200,19 +190,15 @@ def density_evolution(proj_dir):
                 iter+=1       
                 iter_subd_rel=subd.format(iter=iter)
                 iter_subd=os.path.join(sysd,iter_subd_rel) if r'iter' in subd else 'I_BET_THIS_FILE_DNE'
-            # if r'iter' in subd: markers.append(df.iloc[-1]['time (ps)'])
         else:
             this_subd=os.path.join(sysd,subd)
             logger.info(f'Reading edrs in {subd}...')
 
             for pfx in _indir_pfx[subd]:
-                # print(f'this_subd {this_subd} pfx {pfx}')
                 if 'ens' in pfx:
                     for ens,qtys in _md_ensembles.items():
                         edr_pfx=os.path.join(this_subd,pfx.format(ens=ens))
                         gro=edr_pfx+r'.gro'
-                        # print(edr_pfx,os.path.exists(edr_pfx+r'.edr'))
-                        # print(gro,os.path.exists(gro))
                         if os.path.exists(edr_pfx+r'.edr'):
                             density=0.0
                             if ens=='nvt' and os.path.exists(gro):
@@ -223,7 +209,6 @@ def density_evolution(proj_dir):
                 else:
                     edr_pfx=os.path.join(this_subd,pfx.format(ens=ens))
                     gro=edr_pfx+r'.gro'
-                    # print(edr_pfx,os.path.exists(edr_pfx+r'.edr'))
                     if os.path.exists(edr_pfx+r'.edr'):
                         density=0.0
                         if os.path.exists(gro):
@@ -359,6 +344,10 @@ def compute_tg(T,v,n_points=[10,20]):
         T (numpy.array): temperature values
         v (numpy.array): volume or density data
         n_points (list): number of points on the low and high side to fit lines to, defaults to [10,20]
+
+    Returns:
+        tuple: (Tg, cold_par, hot_par) -- the crossing temperature, and the (slope,
+            intercept) of the low-T and high-T lines
     """
     def func(x,a,b):
         return x*a+b
@@ -366,21 +355,17 @@ def compute_tg(T,v,n_points=[10,20]):
     cold_par=[]
     x=np.array(T)[:n_points[0]]
     y=np.array(v)[:n_points[0]]
-    # logger.info(f'Tg: {len(x)} data points on cold side; begins at {x[0]}')
     cold_par,pcov=curve_fit(func,x,y)
     sse=(y-func(x,*cold_par))**2
     sst=(y-x.mean())**2
     r2=1-sse.sum()/sst.sum()
-    # logger.info(f'cold fit: {cold_par} {r2}')
 
     x=np.array(T)[-n_points[1]:]
     y=np.array(v)[-n_points[1]:]
-    # logger.info(f'Tg: {len(x)} data points on hot side; ends at {x[-1]}')
     hot_par,pcov=curve_fit(func,x,y)
     sse=(y-func(x,*hot_par))**2
     sst=(y-x.mean())**2
     r2=1-sse.sum()/sst.sum()
-    # logger.info(f'hot fit: {hot_par} {r2}')
     Tg=-1
     if len(hot_par)>0 and len(cold_par)>0:
         Tg=-(hot_par[1]-cold_par[1])/(hot_par[0]-cold_par[0])
@@ -702,8 +687,6 @@ def compute_E(strain,stress,fit_domain=[10,100],fit_strain=None):
     else:
         x=np.array(strain[fit_domain[0]:fit_domain[1]])
         y=np.array(stress[fit_domain[0]:fit_domain[1]])
-    # logger.info(f'x: {x[0]} -> {x[-1]}')
-    # logger.info(f'y: {y[0]} -> {y[-1]}')
     # The intercept is free.  A modulus is the slope; forcing the line through the
     # origin assumes the structure starts unstressed, and a glass equilibrated for
     # tens of ps does not -- example 6's reference structure started at +150-200 bar,

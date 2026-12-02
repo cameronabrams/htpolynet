@@ -21,7 +21,7 @@ from htpolynet.core.projectfilesystem import (
     checkout, checkin, exists, fetch_molecule_files,
     go_proj, go_root, go_to, subpath,
     root, proj, cwd, proj_abspath,
-    local_data_searchpath, get_molecule_info, info,
+    get_molecule_info, info,
     pfs_setup,
 )
 
@@ -395,12 +395,6 @@ class TestProjectFileSystem(unittest.TestCase):
         go_proj()
         rel = cwd()
         self.assertFalse(os.path.isabs(rel))
-
-    def test_local_data_searchpath(self):
-        self._setup()
-        paths = local_data_searchpath()
-        self.assertIn(root(), paths)
-        self.assertIn(proj(), paths)
 
     def test_proj_abspath(self):
         self._setup()

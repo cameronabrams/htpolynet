@@ -6,12 +6,11 @@ Author: Cameron F. Abrams <cfa22@drexel.edu>
 import logging
 
 import networkx as nx
-import numpy as np
 import pandas as pd
 logger=logging.getLogger(__name__)
 
 class Bondlist:
-    """ The member "B" is a dictionary keyed on atom index whose values of lists 
+    """ The member "B" is a dictionary keyed on atom index whose values are lists
     of atom indices indicating bond partners of the key atom
     """
     def __init__(self):
@@ -112,39 +111,25 @@ class Bondlist:
         Args:
             idx (list): list of indices for atoms to delete
         """
-        ''' delete entries '''
+        # delete entries
         for i in idx:
             if i in self.B:
                 del self.B[i]
-        ''' delete members in other entries '''
+        # delete members in other entries
         for k,v in self.B.items():
             for i in idx:
                 if i in v:
                     self.B[k].remove(i)
     
-    def adjacency_matrix(self):
-        """Generates and returns an adjacency matrix built from the bondlist.
-
-        Returns:
-            numpy.ndarray: adjacency matrix
-        """
-        N=len(self.B)
-        A=np.zeros((N,N)).astype(int)
-        for i,n in self.B.items():
-            for j in n:
-                A[i-1,j-1]=1
-                A[j-1,i-1]=1
-        return A
-
     def as_list(self,root,depth):
-        """Recursively builds a list of all atoms that form a bonded cluster by traversing maximally depth bonds.
+        """Recursively builds a list of the bonds that form a bonded cluster by traversing at most depth bonds.
 
         Args:
             root (list-like container of two ints): root bond
             depth (int): number of bonds to traverse to define bonded cluster
 
         Returns:
-            list: list of atom indices in the bonded cluster
+            list: the bonds in the cluster, as [i, j] pairs (oriented low-to-high when depth > 0); a bond may appear more than once
         """
         if depth==0:
             return [root]
@@ -160,37 +145,11 @@ class Bondlist:
         result=[root]
         result.extend(abranch)
         result.extend(bbranch)
-        # sort entries, remove duplicates
+        # orient each pair low-to-high (duplicates are kept)
         for i in range(len(result)):
             if result[i][0]>result[i][1]:
                 result[i]=result[i][::-1]
         return result
-
-    def half_as_list(self,root,depth):
-        """Returns bonded cluster defined by atom b in root found by traversing depth bonds excluding the bond to atom a in root.
-
-        Args:
-            root (list-like container of two ints): root bond
-            depth (int): number of bonds to traverse
-
-        Returns:
-            list: list of atom indices in bonded cluster "owned" by atom b not containing atom a
-        """
-        a,b=root
-        self.delete_atoms([a])
-        bbranch=[root]
-        for bn in self.partners_of(b):
-            if bn!=a:
-                bbranch.extend(self.as_list([b,bn],depth-1))
-        for i in range(len(bbranch)):
-            if bbranch[i][0]>bbranch[i][1]:
-                bbranch[i]=bbranch[i][::-1]
-        bbranch.sort()
-        red=[]
-        for b in bbranch:
-            if not b in red:
-                red.append(b)
-        return red    
 
     def graph(self):
         """Generates a networkx Graph object from the bondlist.

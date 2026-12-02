@@ -132,7 +132,7 @@ def write(filename, A, mol2_bonds, metadat, name,
     for col in other_attributes.columns:
         acopy[col] = other_attributes[col]
 
-    # Geometric centre for centering before writing
+    # Geometric center for centering before writing
     com = np.array([acopy.posX.mean(), acopy.posY.mean(), acopy.posZ.mean()])
 
     atomformatters = [
@@ -182,7 +182,7 @@ def write(filename, A, mol2_bonds, metadat, name,
         f.write(f"{metadat.get('mol2chargetype', 'GASTEIGER')}\n")
         f.write('\n')
         f.write('@<TRIPOS>ATOM\n')
-        # Convert nm → Å and centre
+        # Convert nm → Å and center
         pos = (acopy.loc[:, ['posX', 'posY', 'posZ']] - com) * 10.0
         acopy.loc[:, ['posX', 'posY', 'posZ']] = pos
         f.write(acopy.to_string(

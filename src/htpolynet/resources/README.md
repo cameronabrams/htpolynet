@@ -1,20 +1,17 @@
-## Library package for HTPolyNet
+## Bundled resources for htpolynet
 
-This is a set of resources used by `HTPolyNet`, including example input configurations, Gromacs parameter files (`mdp`), and data files containing structural/topological information on monomers.
+This package holds the read-only resources htpolynet ships with:
 
-The `HTPolyNet/projectfilesystem` module manages this resource via its `Library` and `ProjectFileSystem` classes.  The `Library` resource is organized according to file extension and molecule class:
+* `example_depot/` -- the example run configurations that `htpolynet fetch-example` copies out.
+* `mdp/` -- GROMACS parameter files for each MD stage (minimization, NVT, NPT, drag, relax, single-molecule).
+* `molecules/inputs/` -- bundled monomer input structures.
+* `tcl/` -- VMD helper scripts for reading `.grx` attributes and bonds into a loaded system, and rendering.
+* `claude/` -- the Claude Code skill that `htpolynet setup-claude` installs.
 
-The file `XYZ.ext` resides in a subdirectory determined like this:
+Access goes through `core/projectfilesystem.py`, which searches three libraries:
 
-* If `ext` is `yaml`, `json`, or `cfg`,  then `XYZ.ext` is found in `cfg/`.
-* If `ext` is `mdp`, the `XYZ.ext` is found in `mdp/`.
-* If `ext` is one of `mol2`, `gro`, `top`, `itp`, or `sea`, then `XYZ.ext` is found *either* in  `molecules/monomers/` or in `molecules/oligomers/`.  `molecules/monomers/` has search preference.  Generally, filename prefixes for automatically generated oligomer file contain at least one `@` character.  (See documentation for the `oligomerize()` function in the `molecule` module.)
+* `SystemLibrary` -- this package, read through `importlib.resources`; never written to.
+* `UserCache` -- `~/.htpolynet`, or `$HTPOLYNET_CACHE`, where parameterizations are checked in so the same molecule is not parameterized twice.
+* `UserLibrary` -- the run's local `lib/` (`-lib`), holding `molecules/inputs/` and `molecules/parameterized/`.
 
-
-`Library` uses three main methods:
-
-* `fetch()` by default copies to the current runtime directory, controlled by `HTPolyNet`.
-
-* `store()` is the opposite of `fetch()`, and is used to store any automatically generated files for potential later use.  It shouldn't be necessary to parameterize the same molecule over and over.
-
-* `exist()` simply checks to see that the file exists in its expected place in the library.
+Each library offers `exists()` and `checkout()` (copy into the working directory); `UserCache` also offers `checkin()`.
