@@ -1747,7 +1747,12 @@ Coverage as of the last measurement: **38.8%** overall.
   identical). One `np.random.default_rng` would be passed to both Python sites, and
   derived seeds to `insert-molecules -seed` and `gen-seed`. Every value used would be
   written to the log and to `final-results/`. That makes the record honest and makes
-  same-hardware `-reprod` reruns possible. Keeping a network is a separate matter:
+  same-hardware `-reprod` reruns possible. It also buys a reproducible **starting
+  box** on any hardware (htpolynet-sweep's point): the conformer choice and
+  `insert-molecules` run before any MD, and a seeded PRNG gives the same output
+  bit for bit. An outlier build's packing could then be rebuilt and cured again, to
+  tell a bad packing from a bad cure. The bond-search dice draw after MD, so
+  seeding them adds nothing beyond the record unless the whole run is `-reprod`. Keeping a network is a separate matter:
   archive `final.gro`/`final.top`/`final.grx`, since rerunning will not rebuild them.
 
 ## Simulation defaults
