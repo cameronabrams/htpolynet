@@ -4,7 +4,6 @@ Author: Cameron F. Abrams <cfa22@drexel.edu>
 """
 import logging
 import os
-import random
 import shutil
 
 import yaml
@@ -21,6 +20,7 @@ from networkx.algorithms import isomorphism
 from ..analysis.plot import trace
 from ..core import paramcache
 from ..core import projectfilesystem as pfs
+from ..core import seeding
 from ..core.configuration import Configuration
 from ..core.molecule import Molecule, MoleculeDict
 from ..core.topocoord import TopoCoord
@@ -139,12 +139,14 @@ class Runtime:
         }
     }
 
-    def __init__(self,cfgfile='',restart=False):
+    def __init__(self,cfgfile='',restart=False,seed=None):
         """Generates a new Runtime object based on the cfg file.
 
         Args:
             cfgfile (str): name of YAML cfg file, defaults to ''
             restart (bool): flag indicating if this is a restart
+            seed (int | None): build seed from the command line; overrides the
+                config's ``seed``, defaults to None
         """
         self.cfgfile=cfgfile
         if cfgfile=='':
@@ -158,6 +160,7 @@ class Runtime:
         self.restart=restart
         if restart:
             logger.info(f'Restarting in {pfs.proj()}')
+        self._set_seed(seed)
         self.frcmods=self._read_frcmods()
         self.molecules:MoleculeDict={}
         # molecules reused from a library entry that carries no provenance
@@ -852,6 +855,38 @@ class Runtime:
         self._do_pap(pfx='postcure')
         return {c:os.path.basename(x) for c,x in self.TopoCoord.files.items() if c!='mol2'}
 
+    SEED_FILE='seed.txt'
+
+    def _set_seed(self,cli_seed=None):
+        """Sets the build seed and writes it into the project directory.
+
+        Precedence: ``--seed``, then the config's ``seed``, then (on a restart)
+        the seed the project recorded, then a freshly drawn one.
+
+        Args:
+            cli_seed (int | None): seed from the command line, defaults to None
+        """
+        recorded=os.path.join(pfs.proj(),self.SEED_FILE)
+        if cli_seed is not None:
+            seeding.set_seed(cli_seed,source='--seed')
+        elif self.cfg.seed is not None:
+            seeding.set_seed(self.cfg.seed,source=f'seed in {os.path.basename(self.cfgfile)}')
+        elif self.restart and os.path.exists(recorded):
+            with open(recorded) as f:
+                seeding.set_seed(int(f.read().split()[0]),source=f'recorded in {recorded}')
+        else:
+            seeding.set_seed()
+        self._write_seed(recorded)
+
+    def _write_seed(self,filename):
+        """Writes the build seed and its source to a file.
+
+        Args:
+            filename (str): file to write
+        """
+        with open(filename,'w') as f:
+            f.write(f'{seeding.seed()}\n# {seeding.source()}; see htpolynet.core.seeding\n')
+
     @cp.enableCheckpoint
     def save_data(self,result_name='final'):
         """Writes 'gro', 'top', 'tpx', and 'grx' files for system, plus a PSF
@@ -874,6 +909,7 @@ class Runtime:
         TC.write_gro(f'{result_name}.gro')
         TC.write_top(f'{result_name}.top')
         TC.write_tpx(f'{result_name}.tpx')
+        self._write_seed(self.SEED_FILE)
         self._write_vmd_viz_files(result_name)
         return {c:os.path.basename(x) for c,x in TC.files.items() if c!='mol2'}
 
@@ -1376,7 +1412,7 @@ class Runtime:
             if len(M.conformers)>0:
                 nconf=len(M.conformers)
                 if tc<nconf:
-                    c_togromacs.update({u:1 for u in random.sample(M.conformers,tc)})
+                    c_togromacs.update({u:1 for u in seeding.sample('conformers',M.conformers,tc)})
                 else:
                     q,r=divmod(tc,nconf)
                     logger.debug(f'divmod({nconf},{tc}) gives {q}, {r}')

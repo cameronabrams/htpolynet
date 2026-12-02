@@ -118,14 +118,20 @@ The first run of a new chemistry pays several minutes per species; later runs
 reuse it. Editing a monomer's structure **without renaming it** silently
 reuses the old parameterization — `--force-parameterization` rebuilds.
 
-## Builds are not reproducible run to run
+## A seed rebuilds the starting box, not the cure
 
-There is no seed control. Conformer selection, the per-bond probability test,
-and Gromacs velocity generation are all unseeded, so two runs of one config
-diverge. Convenient in one direction — independent replicas of a
-quenched-disorder ensemble come free, and each `htpolynet run` in the same
-base directory makes its own project directory — but an exact rebuild is not
-available. Record the commit (`htpolynet info`) when the result matters.
+Every build has one seed: `seed:` in the config, `--seed N` on `htpolynet
+run`, or, with neither, one drawn and logged. It is written to `seed.txt` in
+the project directory and in `systems/final-results`. It drives the conformer
+choice, the `insert-molecules` packing, the bond-search dice and `gen-seed`.
+
+The same seed gives the same starting box, bit for bit, on any machine. The
+cure still diverges, because GROMACS is not bitwise reproducible across thread
+counts or GPUs, so an exact rebuild of a network is not available: keep its
+`final.gro`, `final.top` and `final.grx`. Replicates need different seeds, or
+none; never put one seed in a config that several replicates share. To tell a
+bad packing from a bad cure in an outlier build, rerun it with its recorded
+seed. Record the commit (`htpolynet info`) too when the result matters.
 
 ## Reading the results
 

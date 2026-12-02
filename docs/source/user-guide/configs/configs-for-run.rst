@@ -3,12 +3,13 @@
 Configuration Files for ``htpolynet run``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``htpolynet run`` configuration file tells ``htpolynet`` what it needs in order to generate a polymerized system, beginning with structures of the individual monomers and a description of the polymerization chemistry.   ``htpolynet run`` expects at most ten distinct sections in a configuration file:
+The ``htpolynet run`` configuration file tells ``htpolynet`` what it needs in order to generate a polymerized system, beginning with structures of the individual monomers and a description of the polymerization chemistry.   ``htpolynet run`` expects at most eleven distinct sections in a configuration file:
 
 =================   =====================  
 Section name        Role 
 =================   =====================  
 ``Title``           Just a descriptive title
+``seed``            Seed for every random draw in the build (optional)
 ``gromacs``         Directives for interacting with Gromacs
 ``ambertools``      Directives for interacting with AmberTools
 ``GAFF``            Directives for handling inconsistencies in the General Amber Force Field
@@ -21,6 +22,12 @@ Section name        Role
 =================   =====================  
 
 Sections can appear in any order (since the whole YAML file is like a nested python dictionary).  The ``gromacs`` and ``ambertools`` sections are mainly for specifying system-specific commands for running Gromacs and AmberTools executables; they have defaults that work for simple Linux workstations. ``densification``, ``precure``, and ``postcure`` all specify series of MD simulations on the system.  ``constituents`` specifies the initial make-up of the system, and ``reactions`` describe both how to build those constituents from input monomers (if necessary) as well as the types of bonds that you want to occur during polymerization.  Both ``constituents`` and ``reactions`` sections are where ``htpolynet`` extracts the names of molecular species in the system and how they are chemically interrelated.  ``CURE`` is the most complicated section, and it desribes how the CURE algorithm is to be run.  We consider each of these eight sections (minus ``Title``) below.
+
+.. _seed_directive:
+
+``seed`` is a single integer between 1 and 2147483647, for example ``seed: 20261202``.  A build draws randomness in four places: which conformers go into the box, the initial packing (``gmx insert-molecules``), the acceptance dice of the bond search, and ``gen-seed`` in every stage that generates velocities.  Each draws from its own stream derived from ``seed``.  Omit it and a seed is drawn for you; either way the seed in use is logged and written to ``seed.txt`` in the project directory and in ``systems/final-results``.  ``htpolynet run --seed N`` overrides the config.
+
+The seed rebuilds the same **starting box** on any machine, because the conformer choice and the packing come before any MD.  It does **not** replay the cure.  GROMACS is not bitwise reproducible across thread counts, domain decompositions or GPUs, and the dynamics are chaotic, so two cures from the same seed diverge after their first MD stage.  The seeds for the bond dice and velocities are a record, not a replay; they reproduce a run only when it is repeated on the same hardware with ``mdrun -reprod``.  To keep a particular network, keep its ``final.gro``, ``final.top`` and ``final.grx``.  Replicates need different seeds, or none: a seed written into a config shared by several replicates makes their starting boxes identical.
 
 .. _configuration_details:
 

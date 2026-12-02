@@ -85,6 +85,11 @@ htpolynet.core
    :undoc-members:
    :show-inheritance:
 
+.. automodule:: htpolynet.core.seeding
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. automodule:: htpolynet.core.topocoord
    :members:
    :undoc-members:

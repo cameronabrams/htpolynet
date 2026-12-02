@@ -83,7 +83,7 @@ def run(args: ap.Namespace):
     software.sw_setup()
     my_logger(software.to_string(), logger.info)
     pfs.pfs_setup(root=os.getcwd(), topdirs=pfs.Dirs.run_topdirs, verbose=True, projdir=args.proj, reProject=args.restart, userlibrary=userlib)
-    a = Runtime(cfgfile=args.config, restart=args.restart)
+    a = Runtime(cfgfile=args.config, restart=args.restart, seed=args.seed)
     if args.param_only:
         a.generate_molecules(force_checkin=args.force_checkin, force_parameterization=args.force_parameterization)
     else:
@@ -166,6 +166,7 @@ def _add_run_options(p, loglevel='debug'):
     p.add_argument('--force-parameterization',default=False,action='store_true',help='force GAFF parameterization of any input mol2 structures')
     p.add_argument('--force-checkin',default=False,action='store_true',help='overwrite entries already in the user library (~/.htpolynet, or $HTPOLYNET_CACHE) with newly generated parameter files; a name the library does not yet hold is checked in either way')
     p.add_argument('--param-only',default=False,action='store_true',help='stop after parameterizing molecules without building the full system')
+    p.add_argument('--seed',type=int,default=None,help='seed for every random draw in the build; overrides the config\'s seed; omitted, one is drawn and recorded in seed.txt.  Give replicates different seeds, or none')
     p.add_argument('--loglevel',type=str,default=loglevel,help='log level for the diagnostic file (debug|info)')
 
 
@@ -223,6 +224,7 @@ def gen_slurm_script(args: ap.Namespace):
         'force_parameterization': args.force_parameterization,
         'force_checkin':          args.force_checkin,
         'param_only':             args.param_only,
+        'seed':                   args.seed,
         'loglevel':               args.loglevel,
     }
 

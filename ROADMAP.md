@@ -1729,32 +1729,6 @@ Coverage as of the last measurement: **38.8%** overall.
   biased cure forms, not just a diagnostic; `cure_site_mask` is the tool when
   that is wanted.
 
-- **A cure cannot be regenerated from its config, and a seed alone would not fix
-  that.** Reported by htpolynet-sweep (2026-12-02); checked at 07d9e23. The build
-  draws randomness in four places, and none is seeded or recorded:
-  `np.random.random()` in the bond search (`cure/curecontroller.py`),
-  `random.sample` over conformers (`core/runtime.py`), `gmx insert-molecules`, whose
-  `-seed` defaults to 0 ("generate"), so the initial packing itself is a fresh draw,
-  and every stage that sets `gen-vel = yes` without a `gen-seed`. GROMACS writes its
-  draws into each stage's `mdout.mdp`; whether the cure keeps those for every stage
-  has not been checked. The deeper limit is that mdrun is not bitwise reproducible
-  across thread counts, domain decompositions or GPUs, and the dynamics are chaotic.
-  So even with every seed fixed, the densified box diverges, and with it which pairs
-  fall inside the bond-search radius. Fixed seeds reproduce a cure only on the same
-  hardware, with the same `-nt`/`-ntomp`, and with `mdrun -reprod`, which costs
-  speed. Cheap and worth doing: a `seed` key and `--seed` option, defaulting to a
-  drawn value, never a constant (a constant would make every user's replicates
-  identical). One `np.random.default_rng` would be passed to both Python sites, and
-  derived seeds to `insert-molecules -seed` and `gen-seed`. Every value used would be
-  written to the log and to `final-results/`. That makes the record honest and makes
-  same-hardware `-reprod` reruns possible. It also buys a reproducible **starting
-  box** on any hardware (htpolynet-sweep's point): the conformer choice and
-  `insert-molecules` run before any MD, and a seeded PRNG gives the same output
-  bit for bit. An outlier build's packing could then be rebuilt and cured again, to
-  tell a bad packing from a bad cure. The bond-search dice draw after MD, so
-  seeding them adds nothing beyond the record unless the whole run is `-reprod`. Keeping a network is a separate matter:
-  archive `final.gro`/`final.top`/`final.grx`, since rerunning will not rebuild them.
-
 ## Simulation defaults
 
 - **The density-convergence tolerance may be tight for example 6.**  In the
@@ -2119,7 +2093,7 @@ Coverage as of the last measurement: **38.8%** overall.
   parameterized`), and its provenance record where one exists would carry
   that, and would be worth more than this one flag: it is also the natural
   home for the config hash, the htpolynet and AmberTools versions, and the
-  seed once seeds exist. Raised by the calibration study, which caught the
+  seed (today in `seed.txt`). Raised by the calibration study, which caught the
   original cache bug from a wall-clock anomaly rather than from any log line.
   See also the `-lib` entry above: "a run should be able to say where its
   parameterizations went" and "a result should be able to say what produced
@@ -2147,20 +2121,6 @@ Coverage as of the last measurement: **38.8%** overall.
   returning the resolved source path across user library, user cache and
   system library is the missing piece, and is worth having on its own.
 
-- **No seed control anywhere, so a build cannot be reproduced.** Three
-  independent sources of randomness are all unseeded: `random.sample` for
-  conformer selection (`core/runtime.py`), `np.random.random()` for the
-  per-bond probability test (`cure/curecontroller.py`), and every `.mdp`
-  sets `gen-vel = yes` without `gen-seed`, so Gromacs picks a pseudo-random
-  one per run. Two runs of one config therefore diverge — example 6 gave 57
-  vs 60 incomplete triazines on two machines at the same 0.90 conversion.
-  That is convenient in one direction (independent replicas of a
-  quenched-disorder ensemble come free by re-running) but it means a build
-  reported in a paper cannot be reproduced exactly, and a failure seen once
-  may not reappear. The fix is a top-level `seed:` that feeds all three:
-  seed `random` and `np.random` at startup and write `gen-seed` into every
-  generated mdp, with replicas then requested by varying it rather than by
-  relying on entropy.
 - **Drop the pre-3.5 matplotlib fallback** in `analysis/plot.py`'s
   `_get_cmap()` once `matplotlib>=3.6` is a safe floor; the
   `matplotlib.colormaps` registry is then always present.

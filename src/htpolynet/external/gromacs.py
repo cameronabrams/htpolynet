@@ -11,6 +11,7 @@ from itertools import product
 import numpy as np
 import pandas as pd
 
+from ..core import seeding
 from ..external import software as sw
 from ..external.command import opts, run
 logger=logging.getLogger(__name__)
@@ -36,13 +37,16 @@ def insert_molecules(composition,boxSize,outName,inputs_dir='.',**kwargs):
     scale=kwargs.get('scale',0.4) # our default vdw radius scaling
     for name,num in composition.items():  # composition determines order
         ci=os.path.join(inputs_dir,f'{name}.gro')
+        # an explicit seed: GROMACS' default (0) draws one and does not report it
+        seed=seeding.gmx_seed('insert-molecules')
+        logger.info(f'insert-molecules: {num} {name}, seed {seed}')
         if os.path.isfile(f'{outName}.gro'):
             logger.debug(f'gmx insert-molecules inserts into existing {outName}.gro')
             ''' final gro file exists; we must insert into it '''
-            out,err=run(f'{sw.gmx} {sw.gmx_options} insert-molecules -f {outName}.gro -ci {ci} -nmol {num} -o {outName} -box {box} -scale {scale}')
+            out,err=run(f'{sw.gmx} {sw.gmx_options} insert-molecules -f {outName}.gro -ci {ci} -nmol {num} -o {outName} -box {box} -scale {scale} -seed {seed}')
         else:
             ''' no final gro file yet; make it '''
-            out,err=run(f'{sw.gmx} {sw.gmx_options} insert-molecules -ci {ci} -nmol {num} -o {outName} -box {box} -scale {scale}')
+            out,err=run(f'{sw.gmx} {sw.gmx_options} insert-molecules -ci {ci} -nmol {num} -o {outName} -box {box} -scale {scale} -seed {seed}')
         out+=err
         # logger.debug(f'Output of "{sw.gmx} insert-molecules"')
         # for ln in out.split('\n'):
@@ -192,6 +196,45 @@ def report_grompp_warnings(out, err, mdp=''):
     return found
 
 
+def _mdp_value(d, key, default=None):
+    """Looks a key up in a parsed mdp, accepting '-' and '_' as GROMACS does."""
+    for k in (key, key.replace('-', '_'), key.replace('_', '-')):
+        if k in d:
+            return d[k]
+    return default
+
+
+def seeded_mdp(mdp_filename, seeded_filename):
+    """Gives a velocity-generating mdp an explicit, logged ``gen-seed``.
+
+    A stage with ``gen-vel = yes`` and ``gen-seed = -1`` (or none) gets the next
+    seed from the build's ``gen-seed`` stream, written into a copy; the original
+    is not touched, because the cure reuses one mdp for many stages and a seed
+    written into it would give them all the same velocities.  An mdp that sets
+    its own ``gen-seed``, or does not generate velocities, is used as it is.
+
+    Args:
+        mdp_filename (str): the stage's mdp file
+        seeded_filename (str): where to write the seeded copy
+
+    Returns:
+        str: the mdp file grompp should read
+    """
+    d = mdp_to_dict(mdp_filename)
+    if str(_mdp_value(d, 'gen-vel', 'no')).lower() != 'yes':
+        return mdp_filename
+    if str(_mdp_value(d, 'gen-seed', '-1')).strip() != '-1':
+        return mdp_filename
+    seed = seeding.gmx_seed('gen-seed')
+    logger.debug(f'{mdp_filename}: gen-seed {seed}')
+    d = {k: v for k, v in d.items() if k.replace('_', '-') != 'gen-seed'}
+    d['gen-seed'] = seed
+    with open(seeded_filename, 'w') as f:
+        for k, v in d.items():
+            f.write(f'{k} = {v}\n')
+    return seeded_filename
+
+
 def report_lincs_warnings(logfile):
     """Warns when an mdrun log holds LINCS warnings; returns how many it holds.
 
@@ -247,7 +290,12 @@ def grompp_and_mdrun(gro='',top='',out='',mdp='',boxSize=[],single_molecule=Fals
         box_str = ' '.join(f'{x:.8f}' for x in boxSize)
         run(f'{sw.gmx} {sw.gmx_options} editconf -f {gro}.gro -o {gro} -box {box_str}', quiet=quiet)
     # nsteps=kwargs.get('nsteps',-2)
-    _gout, _gerr = run(f'{sw.gmx} {sw.gmx_options} grompp -f {mdp}.mdp -c {gro}.gro -p {top}.top -o {out}.tpr -maxwarn {maxwarn}', quiet=quiet)
+    mdpfile = seeded_mdp(f'{mdp}.mdp', f'{out}-seeded.mdp')
+    try:
+        _gout, _gerr = run(f'{sw.gmx} {sw.gmx_options} grompp -f {mdpfile} -c {gro}.gro -p {top}.top -o {out}.tpr -maxwarn {maxwarn}', quiet=quiet)
+    finally:
+        if mdpfile != f'{mdp}.mdp' and os.path.exists(mdpfile):
+            os.remove(mdpfile)
     report_grompp_warnings(_gout, _gerr, mdp)
     mdrun_options = mdrun_options_for(mdrun_options, mdp_integrator(f'{mdp}.mdp'))
     mdrun_options = ensure_thread_mpi_ranks(

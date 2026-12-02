@@ -21,6 +21,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every build has a seed.**  Set it with `seed:` in the config or `--seed N` on
+  `htpolynet run` (also passed through by `gen-slurm-script`); with neither, one is
+  drawn from the operating system.  It is logged and written to `seed.txt` in the
+  project directory and in `systems/final-results`, and a `-restart` reuses the
+  recorded one.  The seed drives all four random draws in a build, each from its
+  own stream so one cannot shift another: the conformer choice, the
+  `insert-molecules` packing (now given `-seed`), the bond search's acceptance
+  dice, and `gen-seed` in every stage that generates velocities.  The `gen-seed` is
+  written into a temporary copy of the mdp, because the cure reuses one mdp for
+  many stages.  The same seed now rebuilds the same starting box on any machine.
+  It does not replay the cure: GROMACS is not bitwise reproducible across thread
+  counts or GPUs, so a cure diverges after its first MD stage, and the later seeds
+  are a record.  Before this, nothing was seeded or recorded, and a build's
+  starting configuration could not be recovered.  Reported by htpolynet-sweep.
 - **LINCS warnings in an mdrun log are reported.** After every mdrun, including
   one that fails, htpolynet counts the log's `LINCS WARNING` lines and logs a
   warning with the count. A run whose constraints failed repeatedly but still

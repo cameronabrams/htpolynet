@@ -48,6 +48,7 @@ class Configuration:
         self.cfgfile = ''
         self.title = ''
         self.ncpu = os.cpu_count()
+        self.seed = None             # None: draw one; see core.seeding
         self.constituents = {}       # {name: {count: N, ...}}
         self.reaction_specs = []     # raw reaction dicts
         self.initial_composition = []  # [{'molecule': name, 'count': N}]
@@ -122,6 +123,7 @@ class Configuration:
         """Populates named attributes from self.basedict."""
         self.title = self.basedict.get('Title', 'No title provided')
         self.ncpu = self.basedict.get('ncpu', os.cpu_count())
+        self.seed = self.basedict.get('seed', None)
         self.constituents = self.basedict.get('constituents', {})
         self.reaction_specs = list(self.basedict.get('reactions', []) or [])
         if any(isinstance(v, dict) and v.get('activate') for v in self.constituents.values()):

@@ -52,6 +52,20 @@ attributes:
       Worker processes for the parallelized bond search.  Defaults to the
       machine's CPU count.
 
+  - name: seed
+    type: int
+    text: >
+      Seed for every random draw in the build: which conformers go into the
+      box, the initial packing (``gmx insert-molecules -seed``), the bond
+      search's acceptance dice, and ``gen-seed`` in each stage that generates
+      velocities.  Omit it and one is drawn; either way it is logged and
+      written to ``seed.txt`` in the project directory and in
+      ``systems/final-results``.  The same seed rebuilds the same starting
+      box on any machine.  It does not replay the cure: MD is not bitwise
+      reproducible across thread counts or GPUs, so the cure diverges after
+      its first MD stage.  Give replicates different seeds, or none.  The
+      ``--seed`` option of ``htpolynet run`` overrides this.
+
   - name: gromacs
     type: dict
     text: >

@@ -108,4 +108,6 @@ def _build_run_cmd(config_file, run_args):
         parts.append('--param-only')
     if run_args.get('no_banner'):
         parts.append('--no-banner')
+    if run_args.get('seed') is not None:
+        parts += ['--seed', str(run_args['seed'])]
     return ' '.join(parts)

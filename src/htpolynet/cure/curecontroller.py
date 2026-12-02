@@ -15,6 +15,7 @@ import yaml
 import numpy as np
 import pandas as pd
 
+from ..core import seeding
 from ..analysis.plot import trace
 from ..core import projectfilesystem as pfs
 from ..core.molecule import MoleculeDict
@@ -1156,8 +1157,9 @@ class CureController:
             ''' roll the dice '''
             bdf['lucky']=[True for _ in range(bdf.shape[0])]
             if apply_probabilities:
+                dice=seeding.rng('bond-search')
                 for i,r in bdf.iterrows():
-                    x=np.random.random()
+                    x=dice.random()
                     if x>r.prob:
                         bdf.loc[i,'lucky']=False
 
