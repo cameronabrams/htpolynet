@@ -45,7 +45,7 @@ Low initial density
 .. code-block:: yaml
 
    densification:
-     initial_density: 50.0  # kg/m3
+     initial_density: 10.0  # kg/m3 -- low to avoid overlaps among long HTPB chains
      equilibration:
        - ensemble: min
        - ensemble: nvt
@@ -55,20 +55,25 @@ Low initial density
          temperature: 600
          pressure: 10
          ps: 100
-         repeat: 20
+         repeat: 50
+         converge:
+           tolerance: 1.0    # kg/m3; stop when the mean density is this well known
+           max_repeats: 6    # hitting this is reported as a failure to converge
 
-The ``initial_density: 50.0`` is several times lower than the other
-examples (200-300).  Long HTPB chains can interpenetrate
+The ``initial_density: 10.0`` is far lower than the other examples
+(100-300).  Long HTPB chains can interpenetrate
 catastrophically if placed too close together in the initial liquid;
-starting at a low density and using **20 NPT repeats** at 600 K / 10
-bar to gradually densify avoids that.  The 20 repeats dominate the
-precure stage and account for most of the ~1 hour precure wall-clock.
+starting at a low density and using **50 NPT repeats** at 600 K / 10
+bar to gradually densify avoids that.  The ``converge`` block then
+extends the stage, up to 6 more segments, until the mean density is
+known to within 1 kg/m³.  This densification is the most expensive
+stage outside the cure.
 
 Generated templates
 ^^^^^^^^^^^^^^^^^^^
 
-Combining the constituent declarations with the 16 reactions (6
-param + 8 build + 2 cure):
+Combining the constituent declarations with the 15 reactions (6
+param + 7 build + 2 cure):
 
 * 4 small constituents (``OB``, ``TB``, ``TBO``, ``IPD``);
 * 6 param-stage products (``A2``, ``AO``, ``OBT``, ``OB3``, ``A3``,
@@ -92,6 +97,11 @@ The 1 stereochemistry-implied molecule is the second diastereomer of
 ``IPD`` (its ``C3`` stereocenter; the chain assembly itself has no
 stereocenters).  No symmetry-equivalent expansions because no
 ``symmetry_equivalent_atoms`` block is declared on any constituent.
+And although ``IPD`` is declared with ``activate``, no cap reaction
+(and so no cap template) is generated for it: the isocyanate N atoms
+have no name in ``reactive_atoms``, so an isocyanate the cure leaves
+unreacted stays in its formamide active form (see the
+:ref:`monomers page <htpb_monomers>`).
 
 The next page walks through what to expect when :ref:`actually running
 the build <htpb_run>`.

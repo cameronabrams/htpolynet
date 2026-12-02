@@ -3,7 +3,28 @@
 Example Tutorials
 =================
 
-We present here a series of tutorials to help illustrate usage of ``htpolynet``.  Each tutorial walks through one polymerization recipe end-to-end: setting up monomer structures and reactions, running the build with ``htpolynet run``, and then performing post-build MD simulations and analyses with ``htpolynet postsim``, ``plots``, and ``analyze``.  Example ``0`` (liquid styrene) does no polymerization and is the simplest possible build; the remaining examples add cure and cap reactions of increasing complexity, with tutorial ``6`` (BADCy cyanate-ester thermoset) curing by cyclotrimerization, a three-body reaction that closes a ring.  Each tutorial number matches the example number returned by ``htpolynet fetch-example``.
+We present here a series of tutorials to help illustrate usage of ``htpolynet``.  Each tutorial walks through one polymerization recipe end-to-end: setting up monomer structures and reactions, running the build with ``htpolynet run``, and then performing post-build MD simulations and analyses with ``htpolynet postsim``, ``plots``, and ``analyze``.  Example ``0`` (liquid styrene) does no polymerization and is the simplest possible build; the remaining examples add cure reactions of increasing complexity, with tutorial ``6`` (BADCy cyanate-ester thermoset) curing by cyclotrimerization, a three-body reaction that closes a ring.  Each tutorial number matches the example number returned by ``htpolynet fetch-example``.
+
+.. note::
+
+   **Every example writes its monomers as they really are.**  Each constituent is a
+   SMILES string in the configuration, with RDKit atom-map labels (``[CH:1]``) naming
+   its reactive atoms, and an ``activate`` key naming the bonds the cure consumes.  From example 1:
+
+   .. code-block:: yaml
+
+      STY:
+        smiles: "c1ccccc1[CH:1]=[CH2:2]"     # styrene
+        reactive_atoms: {1: C1, 2: C2}
+        activate: [[1, 2]]                 # the C=C the cure consumes
+
+   ``htpolynet`` derives the active form it cures (each opened bond's atoms gain a
+   sacrificial hydrogen) and writes the cap reactions that restore any group left
+   unreacted, so none of the examples supplies an activated monomer, a mol2 file, or a
+   cap reaction by hand.  Amines and alcohols are already in their active form and
+   need no ``activate``, and a cure that loses no atom (example 6's cyclotrimerization,
+   ``sacrificial_h: false``) needs none at all.  Writing the active form out directly
+   in the SMILES still works, but it is no longer the recommended route.
 
 .. note::
 

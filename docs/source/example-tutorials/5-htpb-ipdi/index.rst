@@ -24,8 +24,9 @@ examples:
   linkage (``HTPB-O-C(=O)-NH-IPDI``).  The system is end-functional —
   cure only happens at the HTPB chain ends — so the network grows by
   IPDI joining HTPB chain ends rather than by attacks along the
-  backbone.  The 2:1:1 stoichiometry (125 IPD : 50 DHT : 50 THT)
-  ensures every IPD's two isocyanates can find HTPB hydroxyl partners.
+  backbone.  The composition (250 IPD : 100 DHT : 100 THT) balances
+  the two groups exactly: 2 × 100 + 3 × 100 = 500 hydroxyls against
+  2 × 250 = 500 isocyanates.
 
 This is the largest depot example by atom count (~111,000 atoms after
 build) and by wall-clock time (cure alone takes roughly 10 hours on a

@@ -126,7 +126,8 @@ After ``postsim`` finishes, fit Tg and E with:
 .. admonition:: Placeholder
    :class: caution
 
-   **TODO:** insert ``proj-0/plots/tg.png`` and ``proj-0/plots/e.png``
+   **TODO:** insert ``tg.png`` and ``e.png`` (``plots post`` writes
+   them, with ``tg.csv`` and ``E.csv``, in the directory it runs in)
    here.  Expected from HTPB elastomer chemistry: a Tg significantly
    below 300 K (HTPB-based polyurethanes typically have Tg in the
    range of 200-260 K depending on crosslink density), and a Young's

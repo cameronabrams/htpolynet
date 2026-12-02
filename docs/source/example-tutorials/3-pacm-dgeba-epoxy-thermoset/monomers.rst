@@ -54,7 +54,7 @@ Six atoms get explicit names:
 * **C1, C2** — the two reactive carbons (the sacrificial methyls).
   These are the atoms an amine nitrogen will bond to.
 * **C3, C4** — the two stereocenters (the carbons bearing the
-  hydroxyl).  Opening the oxirane creates a chiral centre; we declare
+  hydroxyl).  Opening the oxirane creates a chiral center; we declare
   ``C3`` and ``htpolynet`` produces the appropriate diastereomer pool
   via ``symmetry_equivalent_atoms``.
 * **O1, O2** — the two epoxide oxygens (hydroxyl oxygens in the active

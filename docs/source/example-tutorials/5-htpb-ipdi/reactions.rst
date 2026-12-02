@@ -115,19 +115,21 @@ combine:
      - Cap one end of an A18 chain with a TBO terminator.
    * - ``DHT1``
      - ``OB3 + O19``
-     - Add a second 18-residue segment + cap.
+     - Attach a capped 18-residue segment to one ``TB`` of ``OB3``.
    * - ``DHT``
      - ``DHT1 + O19``
-     - Add the third 18-residue segment + cap; final linear chain.
+     - Attach a second capped segment to the other ``TB``; final
+       linear chain.
    * - ``THT1``, ``THT2``, ``THT``
      - successive ``A4 + O19`` additions
      - Build a branched chain off the central ``A4`` quad,
        eventually capping all three arms with ``TBO``.
 
-By the time the assembly is done, ``DHT`` is a linear chain of ~57
-residues (OB + 2×A18 + 2×TBO end-caps + glue residues) and ``THT`` is
-a branched chain with three arms meeting at a central ``A4`` node and
-each ending in ``TBO``.
+By the time the assembly is done, ``DHT`` is a linear chain of 41
+residues (two 19-residue ``O19`` arms joined through the 3-residue
+``OB3``, whose ``OB`` leaves a pendant vinyl group) and ``THT`` is a
+branched chain of 61 residues, three ``O19`` arms on a central ``A4``
+node, each ending in ``TBO``.
 
 This whole pipeline runs at setup time only; once the templates are
 parameterized, the cured-system build inserts whole ``DHT`` /
@@ -185,9 +187,9 @@ Both produce a urethane bond:
 Network topology after cure: each IPD's two isocyanates bond to two
 HTPB chain ends (potentially on different chains), so IPD acts as a
 2-functional crosslinker bridging two HTPB hydroxyls.  Linear ``DHT``
-chains contribute 2 hydroxyls each (100 total); branched ``THT``
-chains contribute 3 (150 total); total 250 hydroxyls.  125 IPDs × 2
-isocyanate carbons = 250 reactive sites on the IPD side.  Exact 1:1
+chains contribute 2 hydroxyls each (200 total); branched ``THT``
+chains contribute 3 (300 total); total 500 hydroxyls.  250 IPDs × 2
+isocyanate carbons = 500 reactive sites on the IPD side.  Exact 1:1
 stoichiometry, so at full conversion the network is fully bridged.
 
 Symmetry expansion
@@ -197,7 +199,7 @@ Unlike the BPA examples (where ``[O1, O2]`` symmetry-equivalence
 auto-expands one reaction into many), this example does **not** use
 ``symmetry_equivalent_atoms`` on any constituent — every reactive
 atom on every constituent gets its own unique name and gets its own
-explicit reaction.  Combined with the 6 param-stage + 8 build-stage +
+explicit reaction.  Combined with the 6 param-stage + 7 build-stage +
 2 cure-stage reactions and one stereocenter expansion (IPD's ``C3``),
 htpolynet reports 35 molecule templates at startup.
 

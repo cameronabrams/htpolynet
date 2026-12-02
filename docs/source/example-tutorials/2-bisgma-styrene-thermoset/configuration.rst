@@ -29,7 +29,10 @@ The ``Title``, ``gromacs``, ``ambertools``, ``precure``, ``CURE``, and
        reactive_atoms: {1: O1, 2: O2}
      HIE:
        # Glycidyl methacrylate.  `activate` opens the methacrylate C=C (2-1) and
-       # the epoxide's O-C4 bond (5-4), where a BPA hydroxyl attacks.
+       # the epoxide's O-C4 bond (5-4), where a BPA hydroxyl attacks.  The epoxide
+       # O is labeled only so `activate` can name it; with no name in
+       # `reactive_atoms`, it gets no cap reaction, and none is needed: every
+       # epoxide is consumed building GMA.
        smiles: "[CH2:2]=[C:1]([CH3])C(=O)OC[CH:3]1[O:5][CH2:4]1"
        reactive_atoms: {1: C1, 2: C2, 3: C3, 4: C4}
        activate: [[2, 1], [5, 4]]
@@ -65,7 +68,7 @@ worth noting:
 * **``stereocenters`` is declared on HIE, not GMA.**  HIE has two chiral
   carbons (``C1`` and ``C3``).  Each GMA contains two HIE moieties, so
   the racemic pool ``htpolynet`` builds for filling the initial box is
-  16 GMA diastereomers (2 chiral centres × 2 HIE per GMA = 4 bits → 16
+  16 GMA diastereomers (2 chiral centers × 2 HIE per GMA = 4 bits → 16
   configurations).  The diagnostics log at the start of a run lists the
   full set (e.g. ``GMAS-1`` through ``GMAS-15`` plus the canonical
   ``GMA``).
@@ -102,11 +105,17 @@ o-c2-os".
          pressure: 10
          ps: 100
          repeat: 8
+         converge:
+           tolerance: 1.0    # kg/m3; stop when the mean density is this well known
+           max_repeats: 6    # hitting this is reported as a failure to converge
 
 GMA is a long, awkward-shaped molecule; ``gmx insert-molecules`` has
 trouble packing it cleanly at higher densities, so the initial density
 is set to a deliberately loose ``100 kg/m³``.  The NPT compression step
-then uses ``repeat: 8`` to run eight 100 ps NPT segments back-to-back —
-serial restarts let ``gmx`` rebuild its neighbour lists between
-segments, which avoids the "box size changed too much" warning that
-would otherwise trip a single long run.
+runs one 100 ps segment and then, with ``repeat: 8``, eight more
+back-to-back — serial restarts let ``gmx`` rebuild its neighbor lists
+between segments, which avoids the "box size changed too much" warning
+that would otherwise trip a single long run.  After the fixed repeats,
+``converge`` keeps adding 100 ps segments until the mean density is
+known to within 1 kg/m³, up to six of them, and warns if the box still
+has not settled.

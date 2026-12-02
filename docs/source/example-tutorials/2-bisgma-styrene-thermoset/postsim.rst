@@ -120,12 +120,12 @@ After ``postsim`` finishes, fit T\ :sub:`g` and *E* from the ladder and deformat
 
     $ htpolynet plots post --cfg postsim.yaml --proj proj-0
 
-This emits ``tg.png``, ``e.png``, ``E.csv``, and per-ladder CSVs in ``proj-0/plots/``.
+This writes, in the directory you run it from, ``tg.png``, ``tg.csv`` (one row per ladder: its *T*:sub:`g`, the between-build spread, and the glassy and rubbery slopes), the per-ladder curves ``ladder<k>-data.csv`` (read each file's ``direction`` column, not its number, to tell heating from cooling), ``e.png``, ``E.csv``, and ``E-fits.csv``.
 
 .. admonition:: Placeholder
    :class: caution
 
-   **TODO:** insert ``proj-0/plots/tg.png`` and ``proj-0/plots/e.png`` here, report the heating/cooling T\ :sub:`g` values and *E* (in GPa) from the console output, and discuss expected production-length values for a BisGMA/styrene thermoset.
+   **TODO:** insert ``tg.png`` and ``e.png`` here, report the heating/cooling T\ :sub:`g` values and *E* (in GPa) from the console output, and discuss expected production-length values for a BisGMA/styrene thermoset.
 
 Free volume
 ^^^^^^^^^^^

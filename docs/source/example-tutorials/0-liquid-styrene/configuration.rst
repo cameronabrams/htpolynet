@@ -42,7 +42,11 @@ A block-by-block walk-through:
    ``initial_density: 300 kg/m³`` (deliberately loose so the pack
    succeeds without overlaps) and runs minimization → 10 ps NVT at
    300 K → 200 ps NPT at 300 K, 10 bar.  The deliberately high pressure
-   accelerates compaction.
+   accelerates compaction.  The ``converge`` block on the NPT step
+   extends it, one 200 ps segment at a time, until the mean density is
+   known to within ``tolerance`` (1 kg/m³), giving up after
+   ``max_repeats`` (6) extensions with a warning that the box did not
+   settle.
 
 ``precure``
    Despite the name, ``precure`` is not chemically a curing step — it

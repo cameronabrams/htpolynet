@@ -16,15 +16,19 @@ here focuses on what is specific to this build.
 ``constituents``
 ^^^^^^^^^^^^^^^^
 
-A 2:1 stoichiometric ratio (200 FDE : 100 DFA) gives at most 400 C–N
+A 2:1 stoichiometric ratio (1600 FDE : 800 DFA) gives at most 3200 C–N
 bonds at full conversion — the same maximum-bond count as example 3.
+FDE is written as the real diepoxide, and its ``activate`` key has
+``htpolynet`` derive the opened, active form it cures (see
+:ref:`dfe_monomers`).
 
 .. code-block:: yaml
 
    constituents:
      FDE:
-       smiles: "N(Cc1occc1)(C[CH:3]([OH:5])[CH3:1])C[CH:4]([OH:6])[CH3:2]"
+       smiles: "N(Cc1occc1)(C[CH:3]1[O:5][CH2:1]1)C[CH:4]1[O:6][CH2:2]1"
        reactive_atoms: {1: C1, 2: C2, 3: C3, 4: C4, 5: O1, 6: O2}
+       activate: [[5, 1], [6, 2]]         # each epoxide's O-CH2 bond, opened by an amine
        count: 1600
        symmetry_equivalent_atoms: [[C1, C2], [C3, C4], [O1, O2]]
        stereocenters: [C3]
@@ -36,8 +40,9 @@ bonds at full conversion — the same maximum-bond count as example 3.
 
 The mapping onto example 3 is direct: FDE.{C1,C2,C3,C4,O1,O2}
 corresponds to DGE.{C1,C2,C3,C4,O1,O2}; DFA.{N1,N2} corresponds to
-PAC.{N1,N2}.  The downstream behaviour — reaction expansion, the
-16-diastereomer pool for FDE, the cap reaction set — also carries over.
+PAC.{N1,N2}.  The downstream behavior — reaction expansion, the
+16-diastereomer pool for FDE, the cap reaction generated from
+``activate`` — also carries over.
 
 Two small differences from example 3 worth noting:
 
@@ -54,8 +59,9 @@ What the expansion produces
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 For the same reasons spelled out in
-:ref:`example 3 <pde_configuration>`, the 2 cure + 1 cap reactions in
-the YAML expand into 4 + 8 = 12 cure templates plus 2 cap templates.
+:ref:`example 3 <pde_configuration>`, the 2 cure reactions in the YAML,
+plus the cap reaction ``htpolynet`` generates from ``activate``, expand
+into 4 + 8 = 12 cure templates plus 2 cap templates.
 Together with the 16 FDE diastereomers and the canonical DFA, the
 diagnostic log at the start of a run will report something close to:
 

@@ -343,7 +343,6 @@ class CureController:
             'trigger_distance': 0.0,
             'nstages': 0,
             'increment': 0.0,
-            'cutoff_pad': 0.2,
             'equilibration': default_equilibration_sequence
         },
         'relax': {
@@ -353,7 +352,6 @@ class CureController:
             # key used to raise ZeroDivisionError at the first relax.  Drag
             # can default to 0.0 because its own 0.0 limit disables it.
             'increment': 0.08,
-            'cutoff_pad': 0.2,
             'equilibration': default_equilibration_sequence
         },
         'equilibrate': {

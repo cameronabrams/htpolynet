@@ -20,14 +20,16 @@ Building bisGMA at runtime
 
       - .. figure:: pics/HIE.png
 
-           HIE (glycidyl methacrylate), active form
+           HIE: the active form ``htpolynet`` derives from glycidyl
+           methacrylate, with its C=C and epoxide both opened
 
       - .. figure:: pics/GMA.png
 
            bisGMA (active form)
 
-The first reaction esterifies one HIE onto one of BPA's two phenolic
-hydroxyls:
+The first reaction joins one HIE to one of BPA's two phenolic
+hydroxyls, bonding the hydroxyl O to ``C4``, the epoxide carbon the
+hydroxyl attacks:
 
 .. code-block:: yaml
 
@@ -94,7 +96,8 @@ Cure reactions
 
 Cure proceeds by C=C double-bond opening: ``C1`` of one radical bonds to
 ``C2`` of another, with each side donating a sacrificial H.  On both STY
-and HIE, ``C1`` is the radical carbon and ``C2`` is the terminal methyl.
+and HIE, ``C1`` is the radical carbon and ``C2`` is the terminal
+``CH2`` of the vinyl group (a methyl in the active form).
 We need to cover all four reactant combinations:
 
 .. table:: Monomer–monomer reactions in the bisGMA/styrene system

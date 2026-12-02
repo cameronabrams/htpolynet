@@ -9,7 +9,8 @@ reactions block is a near-rename of tutorial 3's: ``DFA`` plays the role
 of ``PAC``, ``FDE`` plays the role of ``DGE``, and the bond label
 ``N1-C1`` is the same.
 
-The three directives in this YAML are:
+The YAML holds the two cure directives; the third, the cap, ``htpolynet``
+writes for you:
 
 Primary-to-secondary amine
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -89,7 +90,7 @@ How these expand
 
 Through the ``symmetry_equivalent_atoms`` declarations on
 :ref:`the constituents <dfe_configuration>`, these three reactions
-expand into:
+(two written, one generated) expand into:
 
 * 4 primary-to-secondary cure templates (``FDE.{C1,C2} × DFA.{N1,N2}``);
 * 8 secondary-to-tertiary cure templates (one per primary-stage product

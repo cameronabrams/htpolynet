@@ -59,14 +59,14 @@ In this section we show all subdirectives for each of the five main directives i
     =====================================    ==============  =====================
     ``ambertools`` subdirective              Type            Description (default)
     =====================================    ==============  =====================
-    ``charge_method``                        string          charge model used by ``antechamber`` (default ``gas``)
+    ``charge_method``                        string          charge model used by ``antechamber`` (default ``bcc``)
     ``net_charge``                           integer         formal charge of each molecule, passed to ``antechamber -nc`` (default ``0``)
     ``atom_type``                            string          atom-type set used by ``antechamber``, ``parmchk2`` and ``tleap`` (default ``gaff``)
     =====================================    ==============  =====================
 
     You can choose any charge method ``antechamber`` accepts; the value is passed through unchanged.  The ``ambertools`` directive is optional.
 
-    The default, ``gas`` (Gasteiger), is chosen for speed, not accuracy; every shipped example sets ``bcc`` instead.  GAFF's parameters were fitted alongside RESP charges, and AM1-BCC (``bcc``) is the standard inexpensive substitute for RESP, so ``bcc`` with ``gaff`` is the combination GAFF is meant to be used with; Gasteiger charges do not attempt to reproduce RESP.  The cost of ``bcc`` is one semi-empirical ``sqm`` calculation per molecule parameterized, which includes every reaction template, not just the monomers.  ``sqm`` does not use a GPU.  The cost follows the size of the molecules, not their number: on 16 CPU cores, example 2 parameterizes 61 molecules in 2.5 hours, while example 3, whose templates join DGEBA and PACM into large molecules, parameterizes 16 in 4.2 hours.  Example 4 took 78 minutes for 16 molecules, example 5 under 5 minutes for 12, and example 6 18 minutes for two (the monomer and its 835 g/mol triazine template).  The number of molecules sent to ``sqm`` is the number of ``.parm`` records written, which is smaller than the number of templates the run reports generating: example 5 generates 35 templates but parameterizes 12 molecules, because symmetric copies and some products reuse parameters.  Each molecule is parameterized once and kept in the library, so later builds of the same system skip this cost.  The choice changes results, not just cost.  In one example-6 build at ``bcc``, compared with five at ``gas`` and otherwise identical (htpolynet 2.17), the density at 300 K was about 1.1% higher (13 kg/m\ :sup:`3`, which moved it onto the experimental value), and Young's modulus was about 20% higher, well outside the spread of the ``gas`` builds; Tg did not change by more than that spread.  Use ``bcc`` for any build whose numbers you will compare with experiment.  If you set ``atom_type: gaff2``, choose a charge model fitted for GAFF2 rather than assuming the GAFF1 pairing carries over.
+    The default is ``bcc`` (since 2.19.x; it was ``gas``, Gasteiger, chosen for speed, not accuracy).  A config that omitted ``charge_method`` and ran before then got ``gas``; rerun it unchanged and htpolynet re-parameterizes at ``bcc`` rather than reusing those entries.  Set ``charge_method: gas`` to keep the old behavior.  GAFF's parameters were fitted alongside RESP charges, and AM1-BCC (``bcc``) is the standard inexpensive substitute for RESP, so ``bcc`` with ``gaff`` is the combination GAFF is meant to be used with; Gasteiger charges do not attempt to reproduce RESP.  The cost of ``bcc`` is one semi-empirical ``sqm`` calculation per molecule parameterized, which includes every reaction template, not just the monomers.  ``sqm`` does not use a GPU.  The cost follows the size of the molecules, not their number: on 16 CPU cores, example 2 parameterizes 61 molecules in 2.5 hours, while example 3, whose templates join DGEBA and PACM into large molecules, parameterizes 16 in 4.2 hours.  Example 4 took 78 minutes for 16 molecules, example 5 under 5 minutes for 12, and example 6 18 minutes for two (the monomer and its 835 g/mol triazine template).  The number of molecules sent to ``sqm`` is the number of ``.parm`` records written, which is smaller than the number of templates the run reports generating: example 5 generates 35 templates but parameterizes 12 molecules, because symmetric copies and some products reuse parameters.  Each molecule is parameterized once and kept in the library, so later builds of the same system skip this cost.  The choice changes results, not just cost.  In one example-6 build at ``bcc``, compared with five at ``gas`` and otherwise identical (htpolynet 2.17), the density at 300 K was about 1.1% higher (13 kg/m\ :sup:`3`, which moved it onto the experimental value), and Young's modulus was about 20% higher, well outside the spread of the ``gas`` builds; Tg did not change by more than that spread.  Use ``bcc`` for any build whose numbers you will compare with experiment.  If you set ``atom_type: gaff2``, choose a charge model fitted for GAFF2 rather than assuming the GAFF1 pairing carries over.
 
     These three directives determine the parameters ``antechamber`` produces, so each parameterization records them in a ``.parm`` file checked into the library alongside its ``gro``, ``top``, ``itp``, ``tpx`` and ``grx`` files.  Because the library is keyed on molecule name, that record is the only thing distinguishing a molecule parameterized one way from the same molecule parameterized another.  A run whose directives disagree with the record re-parameterizes rather than reusing the cached files, and says which directives differed.
 
@@ -104,7 +104,7 @@ In this section we show all subdirectives for each of the five main directives i
     ``stereocenters``                        list               (optional) list of names of chiral carbon atoms if any
     ``symmetry_equivalent_atoms``            list               (optional) list of sets of symmetry equivalent atom names, if any
     ``conformers``                           conformers record  (optional) parameters specifying if and how initial conformers are generated
-    ``smiles``                               string             (optional) SMILES for in-config monomer generation; htpolynet runs ``obabel`` (or RDKit) to materialize ``lib/molecules/inputs/<NAME>.mol2`` before parameterization
+    ``smiles``                               string             (optional) SMILES for in-config monomer generation; htpolynet uses RDKit (when the SMILES has ``[*:N]`` atom-map labels and ``reactive_atoms`` is given) or ``obabel`` alone to materialize ``lib/molecules/inputs/<NAME>.mol2`` before parameterization
     ``rename_atoms``                         dict               (optional) ``{1-based-mol2-index: atom-name}`` map applied after obabel writes the mol2 (obabel path; pairs with ``smiles``)
     ``reactive_atoms``                       dict               (optional) ``{smiles-atom-map-label: atom-name}`` map (RDKit path; pairs with a ``smiles`` that uses ``[*:N]`` atom-mapping tokens).  ``rdkit`` is a required runtime dependency and is pulled in by any normal ``htpolynet`` install
     ``activate``                             list               (optional) bonds the cure consumes, as pairs of atom-map labels, so ``smiles`` can describe the real monomer; htpolynet derives the active form (RDKit path).  See :ref:`writing the real monomer <real_form_smiles>`
@@ -382,9 +382,10 @@ In this section we show all subdirectives for each of the five main directives i
         ======================== ============== =================
         ``atoms``                list           The two atom keys that define the atoms that form the bond
         ``order``                int            Order (1=single, 2=double) of resulting bond
+        ``sacrificial_h``        bool           Whether forming the bond deletes one H from each atom (true); set false for an addition that loses no atom, such as cyclotrimerization
         ======================== ============== =================
 
-    In the example here, we define two unique reactions.  One is the C1-C2 bond that links two styrene monomers, and the other is the *intramolecular* C1-C2 double bond that "reverts" the active form of a monomer back to its "proper" form.  Since that reaction's ``stage`` is ``cap``, this signifies that it is formed only **after** CURE has finished.
+    In the example below, we define one reaction: the C1-C2 bond that links two styrene monomers.  Because ``STY`` is written as real styrene with ``activate``, ``htpolynet`` also writes a ``cap`` reaction itself: the *intramolecular* C1-C2 double bond that reverts the active form of an unreacted monomer back to its real form.  A reaction whose ``stage`` is ``cap`` is formed only **after** CURE has finished.
 
 .. _configuration_run_example:
 
@@ -402,6 +403,9 @@ A simple YAML ``htpolynet run`` configuration file that encodes this description
   Title: polystyrene
   constituents:
     STY:
+      smiles: "c1ccccc1[CH:1]=[CH2:2]"     # styrene
+      reactive_atoms: {1: C1, 2: C2}
+      activate: [[1, 2]]
       count: 100
   densification:
     initial_density: 300.0  # kg/m3
@@ -476,8 +480,8 @@ A simple YAML ``htpolynet run`` configuration file that encodes this description
       temperature: 300       # K
       pressure: 1            # bar
       ps: 100
-      gromacs:
-      rdefault: 0.9 # nm
+    gromacs:
+      rdefault: 0.9          # nm
   postcure:
     anneal:
       ncycles: 2
@@ -520,28 +524,8 @@ A simple YAML ``htpolynet run`` configuration file that encodes this description
       bonds:
         - atoms: [A, B]
           order: 1
-    - name:         styCC
-      stage:        cap
-      reactants:
-        1: STY
-      product:      STYCC
-      probability:  1.0
-      atoms:
-        A:
-          reactant: 1
-          resid: 1
-          atom: C1
-          z: 1
-        B:
-          reactant: 1
-          resid: 1
-          atom: C2
-          z: 1
-      bonds:
-        - atoms: [A, B]
-          order: 2
 
-A note on YAML format: notice here that the left-most indents are all words; each of these is a key that refers to a specification for the run.  Here is what this configuration specifies.  First, we are starting with 100 styrene molecules.  So, ``htpolynet`` expects to find an **input** file name ``STY.mol2`` **or** ``STY.pdb`` in the system or user ``molecules/inputs`` library.  A liquid system of these 100 styrenes is densified starting from an initial density of 300 kg/m\ :sup:`3`\ 
+A note on YAML format: notice here that the left-most indents are all words; each of these is a key that refers to a specification for the run.  Here is what this configuration specifies.  First, we are starting with 100 styrene molecules, written as real styrene in SMILES.  The atom-map labels ``[CH:1]`` and ``[CH2:2]`` mark the vinyl carbons, ``reactive_atoms`` names them ``C1`` and ``C2`` for the reactions to refer to, and ``activate`` tells ``htpolynet`` that the cure consumes the C=C between them, so it parameterizes and cures the active form, ethylbenzene (see :ref:`molecular_structure_inputs`).  ``htpolynet`` writes the generated structure to ``lib/molecules/inputs/STY.mol2``; a ``STY.mol2`` or ``STY.pdb`` already there is used as is.  A liquid system of these 100 styrenes is densified starting from an initial density of 300 kg/m\ :sup:`3`\ 
 using first an energy minimzation, then an NVT MD simulation at 300 K for 10 picoseconds, then an NPT MD simulation at 300 K and 10 bar for 200 ps.  (The 10 bar helps to ensure rapid densification, but don't feel pressured to use it.)  To prepare for cure, the system is brought to 1 bar in the precure stage, where it is also annealed by raising the temprature from 300 to 600 K and bringing it back down, for two cycles.  The CURE is run such that 
 
 1. The search radius begins at 0.5 nm and goes up in increments of 0.25 nm;
@@ -550,4 +534,4 @@ using first an energy minimzation, then an NVT MD simulation at 300 K for 10 pic
 
 Prebond dragging is permitted if any newly identified bond is more than 0.6 nm in length, and the dragging happens in increments of 0.08 nm and each increment involves an energy minimization, an NVT MD simulation, and an NPT MD simulation, all at 600 K. (I find curing at elevated temperature keeps the system from jamming up, but don't feel forced to use this temperature.)  Bond relaxation takes place using a similar series of MD stages.  Remember that dragging is performed on the system **before** bonds are formed and atoms deleted, while bond relaxation occurs **after** the bonds are formed and the sacrificial, valence-conserving H atoms are deleted.  Finally, when all new bonds are relaxed, a single NPT MD simulation is performed to end an iteration.  Postcure involves an annealing simulation much like the precure stage, followed by an NPT MD simulation.
 
-Finally, we stipulate the reactions.  In this system, there is really only one reaction: the one in which the C1 of one styrene bonds to the C2 of another.  The reaction named ``sty1_1`` specifies this reaction, and causes ``htpolynet`` to parameterize the dimeric product named ``STY~C1-C2~STY``.  This molecule provides a template for atom types, charges, and new bonded interactions that must be merged into a system if such a bond forms.  The other reaction, ``styCC``, specifies a ``cap`` reaction that reverts any unreacted styrene back to its proper form (with the C-C double bond). Capping reactions are 100\% optional; don't feel forced to use them.  This configuration reads ``STY`` from an active-form ``mol2``, so it has to write its own cap reaction.  A constituent given as a SMILES of the real monomer with an ``activate`` key, as in :ref:`example 1 <ps_monomer>`, has its cap reactions written by ``htpolynet`` instead; see :ref:`writing the real monomer <real_form_smiles>`.
+Finally, we stipulate the reactions.  In this system, there is really only one reaction: the one in which the C1 of one styrene bonds to the C2 of another.  The reaction named ``sty1_1`` specifies this reaction, and causes ``htpolynet`` to parameterize the dimeric product named ``STY~C1-C2~STY``.  This molecule provides a template for atom types, charges, and new bonded interactions that must be merged into a system if such a bond forms.  No cap reaction is written here: because ``STY`` carries ``activate``, ``htpolynet`` generates one, ``STY-restore-C1-C2``, that reverts any unreacted styrene back to its real form (with the C-C double bond); see :ref:`writing the real monomer <real_form_smiles>`.  Capping is optional, and ``cap_activated: false`` on the constituent turns it off.  If you instead supply ``STY`` as a hand-prepared active-form ``mol2`` (ethylbenzene), or as a SMILES of the active form, ``htpolynet`` has no ``activate`` to work from, so you write the cap reaction yourself: a second reaction with ``stage: cap``, the single reactant ``STY``, and one bond of ``order: 2`` between ``C1`` and ``C2`` of that same reactant.

@@ -1612,13 +1612,9 @@ Coverage as of the last measurement: **38.8%** overall.
   hyperbola's Tg (800 K) is a fit railing at the edge of the data; do not quote it.
   The docs now state the density and modulus effect. Still open:
 
-  - *Two defaults disagree.* `external/ambertools.py`'s `AMBERTOOLS_DEFAULTS` says
-    `bcc`, but the schema (`schema/base.yaml`, since dde81f8) and the runtime
-    defaults in `core/runtime.py` say `gas`, and the schema fills the key into every
-    config, so `bcc` is reached only by API calls that pass no `ambertools` dict.
-    Make them agree once the default is decided.
-  - *Whether the default also switches to `bcc`* is Cameron's call: every config
-    that does not set `charge_method` gets `gas`.
+  - *The default is now `bcc`* everywhere (2.19.x; Cameron, 2026-12-02, choosing
+    it over keeping `gas`).  Configs that omitted the key now get AM1-BCC charges
+    and re-parameterize; the CHANGELOG says so.
   - *Re-record tutorials 0-6 from the AM1-BCC sweep*, with the size re-recording
     below, and remove the "still from the Gasteiger builds" note on the tutorials
     index. Parameterization times for examples 2-6 are measured (htpolynet-sweep,
@@ -1675,9 +1671,8 @@ Coverage as of the last measurement: **38.8%** overall.
   kind of mismatch and is now fixed in the code's favor: it defaults to the
   documented 0.08.) Since the 2026-12-02 audit the schema text is correct for
   these keys: `nstages` sets the stage count when `increment` is 0, `drag.kb`
-  is used, and both `cutoff_pad`s are documented as unused -- applying the
-  0.2 nm pad they declare would change every build's cutoffs, which is a
-  decision, not a fix. The user-guide tables still need the pass below.
+  is used, and both `cutoff_pad`s are documented as unused and warn when set
+  (2.19.x; they no longer have a schema default). The user-guide tables still need the pass below.
   Undocumented entirely:
   `drag.trigger_distance`, `drag.kb`, `drag.nstages`, `drag.cutoff_pad`,
   `relax.nstages`, `relax.cutoff_pad`, the whole `CURE.output` block,
@@ -2073,18 +2068,6 @@ Coverage as of the last measurement: **38.8%** overall.
   to reuse. A `--no-checkin` flag threaded through
   `Runtime._checkin_parameterization()` would cover it in a few lines.
 
-- **Two different defaults for `charge_method`.** `AMBERTOOLS_DEFAULTS` in
-  `external/ambertools.py` says `bcc`, which is what a direct
-  `GAFFParameterize()` call with no directives gets; `Runtime.runtime_defaults`
-  says `gas`, which is what every actual build gets, because
-  `_apply_runtime_defaults()` fills it in before AmberTools is ever reached.
-  Both were already there and the provenance record is consistent either way
-  -- whichever default applies is the one recorded -- so this is a
-  readability trap rather than a live bug. It is still worth collapsing to
-  one value, and the answer is probably `gas`, since changing what builds
-  default to would silently change everyone's charges, which is the exact
-  class of harm the record was added to prevent.
-
 - **Nothing durable records that a build reused parameterizations of
   unverified provenance.** The parameterization stage now warns per molecule
   and again in a block at the end of the stage, but both live only in the
@@ -2189,12 +2172,6 @@ Found by a read-only review of the CLI, schema, docs and code against what a
 careful user of a network builder would look for; none was on this ROADMAP
 before.  The cheap ones are marked; the "build" items share one design and
 should be done together.
-
-- **A short cure still exits 0.**  Since 2.19.x it warns with the conversion
-  reached, the target, and which limit stopped it (`CureController.shortfall`),
-  and `summary.yaml` records `reached_target: false` with the reason.  Whether it
-  should also be a nonzero exit is a decision: sweeps and SLURM arrays only see
-  the exit status.  Small.
 
 - **The build summary has no build manifest.**  `final-results/summary.yaml`
   (2.19.x) records the version, config name and seed, but not the config's

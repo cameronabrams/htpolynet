@@ -15,6 +15,12 @@ At the end of the run, ``proj-0/systems/final-results/`` contains:
 
      $ vmd final.viz.psf final.gro -e final.viz.tcl
 
+* ``summary.yaml`` — what the build produced: atom and molecule counts,
+  net charge, box and density, the cure's bonds and conversion against
+  its target (with the reason, if it fell short), and the version,
+  config and seed that made it;
+* ``seed.txt`` — the build seed.
+
 .. figure:: pics/final-box.png
    :align: center
    :width: 320px
@@ -31,11 +37,11 @@ For a sense of how the cure transforms the dispersed liquid into a
 chain network, the figures below show one complete crosslink site
 (three connected styrenes extracted from the cured system) alongside
 the densified pre-cure box and the cured final state.  All snapshots
-use the same CPK-by-element convention — carbon grey, hydrogen-free
-heavy atoms only — so the colours in the detail panel transfer
+use the same CPK-by-element convention — carbon gray, hydrogen-free
+heavy atoms only — so the colors in the detail panel transfer
 directly to the bulk views.  In the bulk panels the polystyrene
 backbone (``C1``-``C2`` chain carbons) is rendered in thick CPK
-Licorice on top of a faded grey lines background, so the new chain
+Licorice on top of a faded gray lines background, so the new chain
 bonds formed during cure stand out from the phenyl side groups.
 
 .. list-table::
@@ -61,11 +67,13 @@ Plots from the build log
 ``htpolynet`` writes per-stage trace plots into ``proj-0/plots/`` and a
 machine-readable ``proj-0/profile.json`` recording wall time per stage
 and subprocess time per tool.  The plotting subcommand can also
-produce summary figures from the diagnostic log:
+produce summary figures from the diagnostic log (``cure_info.png``, by
+default) and from the build's ``edr`` files (``proj-0/buildtraces.png``):
 
 .. code-block:: console
 
-   $ htpolynet plots -diag diagnostics.log
+   $ htpolynet plots diag --diags diagnostics.log
+   $ htpolynet plots build --proj proj-0
 
 A further exercise
 ^^^^^^^^^^^^^^^^^^
@@ -79,8 +87,9 @@ cure looks like at a lower extent of reaction:
    $ # edit 1-polystyrene-low.yaml: CURE.controls.desired_conversion: 0.50
    $ htpolynet run -diag diagnostics-low.log 1-polystyrene-low.yaml &> console-low.log &
 
-The second build lands in ``proj-1/``.  Comparing density traces and
-the ``profile.json`` files between the two runs gives a feel for how
+The second build lands in ``proj-1/``.  Comparing the two
+``summary.yaml`` files, the density traces, and the ``profile.json``
+files between the two runs gives a feel for how
 much of the total wall time goes into the cure loop itself.
 
 Post-build analyses

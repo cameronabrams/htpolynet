@@ -1,10 +1,10 @@
 # Bulk view for BisGMA / styrene snapshots.
 # Layered representations:
-#   Rep 1  thin Lines on every heavy atom, faded grey.  Gives the GMA
+#   Rep 1  thin Lines on every heavy atom, faded gray.  Gives the GMA
 #          + STY bulk its monomer outline AND lets VMD draw every
 #          bond, including the new inter-residue C1-C2 chain bonds.
 #   Rep 2  STY and HIE chain-carbons (C1, C2) in thick CPK Licorice
-#          (coloured by atom name = element).  These are the vinyl
+#          (colored by atom name = element).  These are the vinyl
 #          carbons that polymerize during cure; rendering them in a
 #          single rep means the new C1↔C2 chain bonds (whether
 #          STY↔STY, HIE↔STY, or HIE↔HIE) draw at full Licorice

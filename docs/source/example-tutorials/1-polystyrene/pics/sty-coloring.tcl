@@ -1,10 +1,10 @@
 # Bulk view for polystyrene snapshots.
 # Layered representations:
-#   Rep 1  thin Lines on every heavy atom, faded grey.  Gives every
+#   Rep 1  thin Lines on every heavy atom, faded gray.  Gives every
 #          styrene monomer its phenyl-and-backbone outline AND lets
 #          VMD draw every bond, including the new inter-residue
 #          C1-C2 chain bonds formed during cure.
-#   Rep 2  STY C1+C2 atoms in thick CPK Licorice (coloured by atom
+#   Rep 2  STY C1+C2 atoms in thick CPK Licorice (colored by atom
 #          name = element).  These two atoms form the polystyrene
 #          backbone; rendering them in one rep means the cure-stage
 #          C1↔C2 chain bonds get drawn at full Licorice radius.

@@ -80,7 +80,7 @@ The simplest way to supply a monomer is to write its SMILES string directly into
 
 In both cases ``htpolynet`` shells out to ``obabel`` to produce the final ``mol2`` (RDKit itself has no mol2 writer), so `OpenBabel <https://openbabel.org/wiki/Main_Page>`_ must be on your ``PATH``.  See :doc:`/install` for setup details.
 
-If a ``lib/molecules/inputs/<NAME>.mol2`` is already present, it is left alone and SMILES regeneration is skipped — hand-edits survive a re-run.  Delete the file to force regeneration.
+If a ``lib/molecules/inputs/<NAME>.mol2`` is already present, it is left alone and SMILES regeneration is skipped — hand-edits survive a re-run.  ``htpolynet`` warns when the kept file was generated from a different ``smiles`` or ``activate`` than the configuration now gives, but uses it anyway.  Delete the file, and any ``<NAME>`` parameterization in the library, to force regeneration.
 
 Supplying mol2 or pdb files directly
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

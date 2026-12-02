@@ -4,9 +4,11 @@ Results
 -------
 
 At the end of the run, ``proj-0/systems/final-results/`` contains the
-usual five files (``final.gro``, ``final.top``, ``final.tpx``,
-``final.grx``, plus the ``final.viz.psf``/``final.viz.tcl`` pair and a
-``final.viz.macros.tcl`` of constituent-keyed selection macros).
+usual files (``final.gro``, ``final.top``, ``final.tpx``,
+``final.grx``, the ``final.viz.psf``/``final.viz.tcl`` pair and a
+``final.viz.macros.tcl`` of constituent-keyed selection macros, plus
+``summary.yaml`` and ``seed.txt``).  Check the cure's conversion
+against its target in ``summary.yaml`` first.
 Open with:
 
 .. code-block:: console
@@ -22,8 +24,8 @@ the network in the cured snapshot below:
 
 .. code-block:: tcl
 
-   mol modselect 0 top GMA       ;# all 75 bis-GMA molecules
-   mol modselect 0 top STY       ;# all 150 styrenes
+   mol modselect 0 top GMA       ;# all 600 bis-GMA molecules
+   mol modselect 0 top STY       ;# all 1200 styrenes
    mol modselect 0 top GMA_007   ;# one specific bis-GMA (global molecule index 7)
 
 Plots from the build log
@@ -38,7 +40,7 @@ Diagnostic-log plots:
 .. figure:: pics/densification-density.png
 
    Density vs. time during the densification stage of the bisGMA/STY
-   liquid.  Each of the eight 100 ps NPT segments is colored
+   liquid.  Each 100 ps NPT segment is colored
    distinctly along the ``matplotlib`` ``plasma`` colormap.
 
 .. figure:: pics/cure_info.png
@@ -68,11 +70,11 @@ Before and after
 
 Snapshots of one complete crosslink site (three connected styrene
 units lifted from the cured box) alongside the initial liquid and
-the cured system.  Atoms are coloured CPK by element — carbon grey,
-nitrogen blue, oxygen red — so the colours in the detail panel
+the cured system.  Atoms are colored CPK by element — carbon gray,
+nitrogen blue, oxygen red — so the colors in the detail panel
 transfer directly to the bulk views.  In the bulk panels the
 ``C1``-``C2`` chain carbons of STY and HIE residues are drawn in
-thick CPK Licorice on a faded grey lines background, so the new
+thick CPK Licorice on a faded gray lines background, so the new
 chain bonds formed during cure stand out from the carrier mass:
 
 .. list-table::

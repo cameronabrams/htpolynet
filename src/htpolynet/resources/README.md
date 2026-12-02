@@ -4,8 +4,7 @@ This package holds the read-only resources htpolynet ships with:
 
 * `example_depot/` -- the example run configurations that `htpolynet fetch-example` copies out.
 * `mdp/` -- GROMACS parameter files for each MD stage (minimization, NVT, NPT, drag, relax, single-molecule).
-* `molecules/inputs/` -- bundled monomer input structures.
-* `tcl/` -- VMD helper scripts for reading `.grx` attributes and bonds into a loaded system, and rendering.
+* `molecules/inputs/` -- bundled monomer input structures, already in their active forms; a config that writes its monomers in SMILES does not use them.
 * `claude/` -- the Claude Code skill that `htpolynet setup-claude` installs.
 
 Access goes through `core/projectfilesystem.py`, which searches three libraries:

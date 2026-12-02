@@ -85,10 +85,10 @@ looks something like this, with the two reactive carbons named:
          9 H       ...  H     1  STY  ...
         ...
 
-Users without RDKit can instead supply a pre-built mol2 in
-``lib/molecules/inputs/`` and use the ``rename_atoms`` key in the
-config to assign atom names by index — see
-:ref:`molecular_structure_inputs` for the full alternative path.
+(Supplying a pre-built mol2 of the active form in
+``lib/molecules/inputs/``, with the ``rename_atoms`` key assigning atom
+names by index, still works; see :ref:`molecular_structure_inputs`.
+It is no longer the recommended route.)
 
 The next page covers the :ref:`reaction dictionaries <ps_reactions>`
 that tell ``htpolynet`` how to glue these monomers together.

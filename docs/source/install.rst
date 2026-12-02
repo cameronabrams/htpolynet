@@ -67,9 +67,11 @@ The following commands need to be on your ``PATH``:
 
 `RDKit <https://www.rdkit.org/>`_ is a required Python dependency
 (installed automatically with ``htpolynet``); it backs the
-atom-mapping SMILES syntax that every depot example uses.  The
-index-keyed ``rename_atoms`` form of the SMILES spec is still
-supported if you don't need atom-map labels.
+atom-mapping SMILES syntax that every depot example uses, and the
+``activate`` key that lets a SMILES describe the real monomer while
+``htpolynet`` derives its active form.  The index-keyed
+``rename_atoms`` form of the SMILES spec is still supported, but it
+cannot use ``activate``: its SMILES must describe the active form.
 
 Installation
 ------------
@@ -266,7 +268,8 @@ Driving htpolynet with Claude Code
 
 ``htpolynet`` ships a skill for `Claude Code
 <https://claude.com/claude-code>`_ that teaches the agent how to use it:
-start from the nearest example, describe monomers in their real or active form,
+start from the nearest example, write each monomer as it really is and let
+``htpolynet`` derive its active form,
 check a configuration before spending compute, and recognize the failure
 modes that are known rather than mysterious.  Install it once, after
 installing the package:

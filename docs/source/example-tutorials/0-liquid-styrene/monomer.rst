@@ -42,8 +42,9 @@ SMILES string and, via the SMILES atom-mapping syntax (``[CH:1]``,
 .. warning::
 
    Run each example in its own directory.  Examples 0 and 1 both call
-   their molecule ``STY``, but example 0's is styrene and example 1's is
-   activated (ethylbenzene).  A generated ``lib/molecules/inputs/STY.mol2``
+   their molecule ``STY``, but example 0's is styrene, while example 1's
+   ``activate`` key makes its ``STY.mol2`` the active form,
+   ethylbenzene.  A generated ``lib/molecules/inputs/STY.mol2``
    is reused rather than regenerated, so in a shared directory the second
    example would build from the first one's molecule; ``htpolynet`` warns
    when that happens.
@@ -52,7 +53,7 @@ When ``htpolynet run`` starts, it sees the ``smiles`` key, invokes
 RDKit to generate ``lib/molecules/inputs/STY.mol2`` with the atom-name
 mapping (``:1`` → ``C1``, ``:2`` → ``C2``), and then proceeds with the
 normal AmberTools parameterization workflow (``antechamber`` →
-``parmchk2`` → ``tleap``).  Users without RDKit can instead supply a
-pre-built mol2 in ``lib/molecules/inputs/`` and use the
-``rename_atoms`` key to assign atom names — see
-:ref:`molecular_structure_inputs`.
+``parmchk2`` → ``tleap``).  (A pre-built mol2 placed in
+``lib/molecules/inputs/``, with the ``rename_atoms`` key assigning atom
+names, also still works; see :ref:`molecular_structure_inputs`.  The
+SMILES route is the recommended one.)

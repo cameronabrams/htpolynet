@@ -87,12 +87,16 @@ After ``postsim`` has produced the heating and cooling ladders, fit T\ :sub:`g` 
 
     $ htpolynet plots post --cfg postsim.yaml --proj proj-0
 
-This emits ``tg.png`` plus per-ladder CSVs in ``proj-0/plots/``.
+This writes, in the directory you run it from, ``tg.png``, the
+per-ladder curves ``ladder<k>-data.csv`` (read each file's ``direction``
+column, not its number, to tell heating from cooling), and ``tg.csv``,
+one row per ladder with its *T*:sub:`g`, the between-build spread, and
+the glassy and rubbery slopes.
 
 .. admonition:: Placeholder
    :class: caution
 
-   **TODO:** insert ``proj-0/plots/tg.png`` and report the heating and cooling T\ :sub:`g` values from the console output here.  In simulations this short, expect significant heating/cooling hysteresis — comment on what production-length runs would be needed to get a converged estimate.
+   **TODO:** insert ``tg.png`` and report the heating and cooling T\ :sub:`g` values from the console output here.  In simulations this short, expect significant heating/cooling hysteresis — comment on what production-length runs would be needed to get a converged estimate.
 
 Free volume
 ^^^^^^^^^^^

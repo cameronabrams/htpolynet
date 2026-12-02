@@ -32,6 +32,9 @@ from .utils.vmd_viz import make_viz
 
 logger = logging.getLogger(__name__)
 
+#: exit status of `run --strict-cure` when a cure stops short of its target
+STRICT_CURE_EXIT = 3
+
 
 def info(args: ap.Namespace):
     """Handles the info subcommand.
@@ -96,6 +99,13 @@ def run(args: ap.Namespace):
     else:
         a.do_workflow(force_checkin=args.force_checkin, force_parameterization=args.force_parameterization)
     my_logger('htpolynet runtime ends', logger.info)
+    if args.strict_cure and not args.param_only:
+        short = a.cure_shortfalls()
+        if short:
+            for m in short:
+                logger.error(m)
+            logger.error(f'--strict-cure: exiting with status {STRICT_CURE_EXIT}; every output was written')
+            raise SystemExit(STRICT_CURE_EXIT)
 
 def _fetch_one(depot, fullname):
     """Fetches one example by name (always a self-contained .yaml).
@@ -174,6 +184,7 @@ def _add_run_options(p, loglevel='debug'):
     p.add_argument('--force-checkin',default=False,action='store_true',help='overwrite entries already in the user library (~/.htpolynet, or $HTPOLYNET_CACHE) with newly generated parameter files; a name the library does not yet hold is checked in either way')
     p.add_argument('--param-only',default=False,action='store_true',help='stop after parameterizing molecules without building the full system')
     p.add_argument('--seed',type=int,default=None,help='seed for every random draw in the build; overrides the config\'s seed; omitted, one is drawn and recorded in seed.txt.  Give replicates different seeds, or none')
+    p.add_argument('--strict-cure',default=False,action='store_true',help=f'exit with status {STRICT_CURE_EXIT} (after writing every output) when the cure stops short of its target conversion; without it a short cure warns, is recorded in summary.yaml, and exits 0')
     p.add_argument('--loglevel',type=str,default=loglevel,help='log level for the diagnostic file (debug|info)')
 
 
@@ -232,6 +243,7 @@ def gen_slurm_script(args: ap.Namespace):
         'force_checkin':          args.force_checkin,
         'param_only':             args.param_only,
         'seed':                   args.seed,
+        'strict_cure':            args.strict_cure,
         'loglevel':               args.loglevel,
     }
 

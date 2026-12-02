@@ -49,8 +49,8 @@ attributes:
   - name: ncpu
     type: int
     text: >
-      Worker processes for the parallelized bond search.  Defaults to the
-      machine's CPU count.
+      Worker processes for the parallelized bond search, used when
+      `CURE.controls.ncpu` is not set.  Defaults to the machine's CPU count.
 
   - name: seed
     type: int
@@ -111,8 +111,11 @@ attributes:
     attributes:
       - name: charge_method
         type: str
-        text: Charge model used by antechamber.  Any antechamber-compatible method.
-        default: gas
+        text: >
+          Charge model used by antechamber.  Any antechamber-compatible method;
+          `bcc` (AM1-BCC) is the model GAFF was fitted with.  `gas` (Gasteiger)
+          is much faster for large monomers and much cruder.
+        default: bcc
       - name: net_charge
         type: int
         text: Formal charge of each molecule, passed to `antechamber -nc`.
@@ -559,7 +562,7 @@ attributes:
             default: false
           - name: ncpu
             type: int
-            text: Worker processes for the bond search.  Defaults to the CPU count.
+            text: Worker processes for the bond search.  Defaults to the top-level `ncpu`, then the CPU count.
 
       - name: drag
         type: dict
@@ -603,8 +606,7 @@ attributes:
             text: >
               Not used: the nonbonded cutoffs are the larger of
               `CURE.gromacs.rdefault` and the longest pair distance, with no pad.
-              Kept so existing configs still validate.
-            default: 0.2
+              Kept so existing configs still validate; setting it logs a warning.
           - name: equilibration
             type: list
             list_defaults: replace
@@ -672,8 +674,7 @@ attributes:
             text: >
               Not used: the nonbonded cutoffs are the largest of
               `CURE.gromacs.rdefault`, the longest new bond and the longest new 1-4
-              distance, with no pad.  Kept so existing configs still validate.
-            default: 0.2
+              distance, with no pad.  Kept so existing configs still validate; setting it logs a warning.
           - name: equilibration
             type: list
             list_defaults: replace

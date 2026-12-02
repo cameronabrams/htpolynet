@@ -123,7 +123,7 @@ After ``postsim`` finishes, fit T\ :sub:`g` and *E* with:
 
     $ htpolynet plots post --cfg postsim.yaml --proj proj-0
 
-This emits ``tg.png``, ``e.png``, ``E.csv``, and per-ladder CSVs in ``proj-0/plots/``.
+This writes ``tg.png``, ``tg.csv`` (the *T*:sub:`g` of each ladder, one row per ladder), ``e.png``, ``E.csv``, ``E-fits.csv``, and per-ladder ``ladderN-data.csv`` files into the directory you run it from.
 
 .. admonition:: Placeholder
    :class: caution

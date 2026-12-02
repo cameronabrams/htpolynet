@@ -13,7 +13,11 @@ The stage layout under ``proj-N/systems/`` matches the earlier examples: ``init/
 ``densification/``, ``precure/``, one ``iter-K/`` per ring-cure iteration,
 ``postcure/`` and ``final-results/``, plus ``plots/`` and ``profile.json`` at the
 project root.  The ring cure also keeps its progress in ``systems/ring_state.yaml``,
-which is what lets ``-restart`` resume it.
+which is what lets ``-restart`` resume it.  ``proj-N/`` also keeps its own copy of
+``6-cyanate-ester.yaml`` and of the diagnostic log, complete from its first line, and
+``seed.txt``, the build's random seed; at the end of the build
+``systems/final-results/summary.yaml`` records what it produced, including the ring
+cure's outcome.
 
 Setup
 ^^^^^

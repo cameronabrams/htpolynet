@@ -121,8 +121,9 @@ removing the two leftover sacrificial Hs in the process.  The two
 symmetric copy for ``O2``/``C2`` the same way it does for every other
 reaction.
 
-With these three directives in place, ``htpolynet`` knows everything it
-needs about the chemistry.  The next page covers how
+With the two cure directives in the YAML and the cap reaction
+generated from ``activate``, ``htpolynet`` knows everything it needs
+about the chemistry.  The next page covers how
 ``symmetry_equivalent_atoms`` and ``stereocenters`` interact with these
 reactions to produce the full set of templates the runtime actually
 uses: :ref:`pde_configuration`.

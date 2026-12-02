@@ -146,7 +146,8 @@ htpolynet analyze -cfg analyze.yaml -proj proj-0
 Read `proj-0/systems/final-results/summary.yaml` first: atoms, molecules, the
 largest molecule's share, density, and the cure's conversion against its target,
 with `reached_target: false` and the reason when it fell short. A short cure
-still exits 0, so check this rather than the exit status. `plots post` writes
+exits 0 unless `run --strict-cure` was given (then it exits 3, after writing
+everything), so in a sweep pass `--strict-cure` or check this file. `plots post` writes
 the Tg values to `tg.csv` (one row per ladder, with a `quotable` column). Each
 `proj-N` holds its own copy of the run's config and diagnostic log.
 

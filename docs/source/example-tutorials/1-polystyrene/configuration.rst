@@ -13,8 +13,11 @@ A block-by-block walk-through (skipping the blocks already covered in
 ``gromacs``, ``ambertools``, ``densification``, ``precure``):
 
 ``constituents``
-   One species: ``STY``, 1000 copies, generated from SMILES.  See
-   :ref:`monomer <ps_monomer>` for the atom-mapping details.
+   One species: ``STY``, 1000 copies, generated from SMILES.  Its
+   ``activate: [[1, 2]]`` names the C=C the cure consumes, so
+   ``htpolynet`` parameterizes the active form and writes the cap
+   reaction.  See :ref:`monomer <ps_monomer>` for the atom-mapping
+   details.
 
 ``CURE``
    Controls the Connect-Update-Relax-Equilibrate cycle:
@@ -64,4 +67,6 @@ A block-by-block walk-through (skipping the blocks already covered in
    cycles followed by a 100 ps NPT at 300 K / 1 bar.
 
 ``reactions``
-   The cure and cap reactions described on the previous page.
+   The single cure reaction described on the
+   :ref:`previous page <ps_reactions>`.  There is no cap reaction in the
+   file; ``htpolynet`` generates it from ``activate``.

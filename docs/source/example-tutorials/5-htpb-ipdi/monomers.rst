@@ -10,13 +10,19 @@ Six constituents:
   * ``OB`` — 1-butene
   * ``TB`` — trans-2-butene
   * ``TBO`` — 1-hydroxy-trans-2-butene (the chain terminator)
-  * ``IPD`` — isophorone diisocyanate, in its urethane-active form
+  * ``IPD`` — isophorone diisocyanate, written as the real
+    diisocyanate; htpolynet derives its urethane-active form
 
 * Two long-chain **assembled monomers** (built from the small blocks
   by param- and build-stage reactions):
 
   * ``DHT`` — linear HTPB chain
   * ``THT`` — three-arm branched HTPB chain
+
+Every small constituent is written as the real molecule.  Only ``IPD``
+needs an ``activate`` key: the butene units already carry the
+hydrogens that chain extension removes, and ``TBO``'s hydroxyl is
+already in the form the urethane cure consumes.
 
 OB: 1-butene
 ^^^^^^^^^^^^
@@ -144,15 +150,16 @@ generation parameters:
        ...
 
 The ``conformers`` block tells htpolynet to generate **6 thermalized
-conformers per chain** at 900 K via GROMACS MD before placement, so
+conformers of each chain** at 900 K via GROMACS MD before placement, so
 the initial liquid has chain-shape diversity rather than 100 copies of
-a single rigid conformer.  This is a meaningful cost (~10 min per
-chain × 100 chains × 6 conformers) but is essential for getting a
+a single rigid conformer.  That is 12 short MD runs in all, a
+meaningful part of the setup time, but essential for getting a
 plausible starting state of a polymer melt.
 
-Once assembled, each ``DHT`` chain has ~960 atoms and each ``THT``
-chain has ~1100 atoms; combined with 250 IPDs, the initial system
-totals roughly 111,000 atoms.
+Once assembled, each ``DHT`` chain has 414 atoms and each ``THT``
+chain has 615; with 250 IPDs of 38 atoms each, ``htpolynet
+input-check 5-htpb-ipdi.yaml`` reports 112,400 atoms in the initial
+system.
 
 The next page walks through the :ref:`param/build/cure reactions
 <htpb_reactions>` that assemble the chains and cure the urethane

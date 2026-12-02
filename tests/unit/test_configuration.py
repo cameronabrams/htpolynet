@@ -331,7 +331,7 @@ class TestConfigurationReadYAML(unittest.TestCase):
         for attr in ('gromacs', 'densification', 'precure', 'postcure', 'cure', 'ambertools'):
             self.assertTrue(getattr(c, attr), f'{attr} should be populated from the schema')
         self.assertNotIn('initial_density', c.densification)  # Runtime falls back to 200
-        self.assertEqual(c.ambertools['charge_method'], 'gas')
+        self.assertEqual(c.ambertools['charge_method'], 'bcc')
 
     def test_presence_sensitive_keys_are_not_injected(self):
         """Keys whose presence changes behavior must stay absent.

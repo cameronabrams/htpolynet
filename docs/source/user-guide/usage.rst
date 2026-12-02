@@ -104,8 +104,8 @@ htpolynet Subcommand Summaries
 
   $ htpolynet run --help
   usage: htpolynet run [-h] [-lib LIB] [-proj PROJ] [-diag DIAG] [-restart] [--no-banner]
-                       [--force-parameterization] [--force-checkin] [--param-only]
-                       [--seed SEED] [--loglevel LOGLEVEL]
+                       [--force-parameterization] [--force-checkin] [--param-only] [--seed SEED]
+                       [--strict-cure] [--loglevel LOGLEVEL]
                        config
 
   positional arguments:
@@ -123,12 +123,15 @@ htpolynet Subcommand Summaries
     --force-parameterization
                           force GAFF parameterization of any input mol2 structures
     --force-checkin       overwrite entries already in the user library (~/.htpolynet, or
-                          $HTPOLYNET_CACHE) with newly generated parameter files; a name the
-                          library does not yet hold is checked in either way
+                          $HTPOLYNET_CACHE) with newly generated parameter files; a name the library
+                          does not yet hold is checked in either way
     --param-only          stop after parameterizing molecules without building the full system
     --seed SEED           seed for every random draw in the build; overrides the config's seed;
-                          omitted, one is drawn and recorded in seed.txt. Give replicates
-                          different seeds, or none
+                          omitted, one is drawn and recorded in seed.txt. Give replicates different
+                          seeds, or none
+    --strict-cure         exit with status 3 (after writing every output) when the cure stops short
+                          of its target conversion; without it a short cure warns, is recorded in
+                          summary.yaml, and exits 0
     --loglevel LOGLEVEL   log level for the diagnostic file (debug|info)
 
 * ``<config>`` refers to the name of the :ref:`configuration input file <configuration_files>`.
@@ -189,6 +192,7 @@ These will be explained more fully in the tutorials.
 * ``--force-parameterization`` signals that ``htpolynet`` should perform all molecular parameterizations from scratch even if parameterizations exist in the library.
 * ``--force-checkin`` signals that any parameterizations ``htpolynet`` performs should **overwrite** entries already in the library.  Note that it does not control whether check-in happens at all: a molecule whose name the library does not yet hold is checked in with or without this flag.
 * ``--param-only`` stops after parameterizing all monomers and oligomer templates without proceeding to build the full system.  This is useful for debugging parameterization issues before committing to a full run.
+* ``--strict-cure`` makes a cure that stops short of its target conversion an error: after writing every output, ``run`` exits with status 3, so a sweep or SLURM array sees it.  Without it a short cure logs a warning, is recorded in ``summary.yaml`` (``reached_target: false``), and exits 0.
 * ``--seed`` sets the build seed, overriding a ``seed`` in the config (see :ref:`the seed directive <seed_directive>`).  Without either, a seed is drawn; it is logged and written to ``seed.txt`` in the project directory and in ``systems/final-results``.  The same seed rebuilds the same starting box; it does not replay the cure.  Give each replicate its own ``--seed``, or none.
 
 .. _parameterization_caching:
@@ -490,8 +494,8 @@ The ``gen-slurm-script`` subcommand emits a SLURM batch script that wraps a sing
   $ htpolynet gen-slurm-script -h
   usage: htpolynet gen-slurm-script [-h] [-lib LIB] [-proj PROJ] [-diag DIAG] [-restart]
                                     [--no-banner] [--force-parameterization] [--force-checkin]
-                                    [--param-only] [--seed SEED] [--loglevel LOGLEVEL] [--native]
-                                    [--sif SIF]
+                                    [--param-only] [--seed SEED] [--strict-cure]
+                                    [--loglevel LOGLEVEL] [--native] [--sif SIF]
                                     [--apptainer-alias APPTAINER_ALIAS] [-o OUTPUT]
                                     [--job-name JOB_NAME] [--partition PARTITION]
                                     [--account ACCOUNT] [--nodes NODES] [--ntasks NTASKS]

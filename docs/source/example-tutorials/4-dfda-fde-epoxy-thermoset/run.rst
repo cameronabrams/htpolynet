@@ -32,7 +32,7 @@ Densification, precure, CURE, postcure
 
 These mirror example 3 exactly — same 300 kg/m³ initial density, same
 300 ps NPT densification gated on measured density, same 0.5 nm starting search radius, same
-0.95 desired conversion (target 380 of 400 bonds), same 0.85 late
+0.95 desired conversion (target 3040 of 3200 bonds), same 0.85 late
 threshold, same drag/relax/equilibrate cascades.  Expect a similar
 shape: early iterations grab dozens of bonds; the long tail picks up
 ones and twos with the search radius growing into the drag regime.
@@ -49,6 +49,12 @@ Final
 ^^^^^
 
 After postcure, ``htpolynet`` writes ``final.gro``, ``final.top``,
-``final.tpx``, ``final.grx``, the VMD viz pair, and the profile report
-into ``proj-N/systems/final-results/``.  The
+``final.tpx``, ``final.grx``, the VMD viz pair, ``summary.yaml`` and
+``seed.txt`` into ``proj-N/systems/final-results/``, and the profile
+report into ``proj-N/profile.json``.  ``summary.yaml`` is the place to
+check that the cure reached its target: it records the bonds formed and
+the conversion against the target, with the reason if it fell short.
+The project directory also keeps its own copy of the config
+(``proj-N/4-dfda-fde-epoxy-thermoset.yaml``), of the diagnostic log
+(``proj-N/diagnostics.log``), and the build's ``seed.txt``.  The
 :ref:`next page <dfe_results>` describes what to look at.

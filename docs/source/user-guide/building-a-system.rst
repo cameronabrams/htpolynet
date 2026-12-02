@@ -33,29 +33,41 @@ Run the example unmodified once before editing it.  It confirms your
 toolchain works, and it gives you a known-good log to compare against when
 your own configuration misbehaves.
 
-Describe monomers in their *active* form
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Write the real monomer, and let htpolynet derive its *active* form
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-This is the single most common conceptual error, and it produces a build
-that runs to completion and is wrong rather than one that fails.
+Getting this wrong is the single most common conceptual error, and it
+produces a build that runs to completion and is wrong rather than one that
+fails.
 
 ``htpolynet`` conserves valence: when two atoms bond, each gives up a
-**sacrificial hydrogen**.  So the structure you describe is not the textbook
-monomer — it is the monomer with its reactive sites already saturated.
-Styrene is described as ethylbenzene.  See
+**sacrificial hydrogen**.  So the structure it parameterizes and cures is not
+the textbook monomer -- it is the monomer's *active* form, with its reactive
+sites already saturated.  Styrene's active form is ethylbenzene.  See
 :ref:`molecular_structure_inputs` for the full explanation and pictures;
 do not skip it.
 
-Prefer writing SMILES directly into the ``constituents`` block with
-RDKit atom-map labels, which names reactive atoms by chemical identity
-rather than by file index:
+You do not draw the active form yourself.  Write the real monomer as a SMILES
+directly in the ``constituents`` block, with RDKit atom-map labels that name
+reactive atoms by chemical identity rather than by file index, and list the
+bonds the cure consumes under ``activate``.  ``htpolynet`` derives the active
+form from that, and writes the ``cap`` reactions that restore any group the
+cure leaves unreacted:
 
 .. code-block:: yaml
 
     constituents:
       STY:
-        smiles: "c1ccccc1[CH2:1][CH3:2]"
+        smiles: "c1ccccc1[CH:1]=[CH2:2]"     # styrene
         reactive_atoms: {1: C1, 2: C2}
+        activate: [[1, 2]]                 # the C=C the cure consumes
+
+This is how the bundled examples write their monomers.  A SMILES that spells
+out the active form itself (``c1ccccc1[CH2:1][CH3:2]``), or a hand-prepared
+active-form ``mol2``, still works; you then write any cap reactions yourself.
+Chemistries that lose no atom when they bond, such as the cyclotrimerization
+in example 6 (``sacrificial_h: false`` on its bonds), and amines and alcohols,
+whose lost H is a real one, need no ``activate`` at all.
 
 Watch the hydrogen counts inside brackets.  ``[C:1]`` means *zero* implicit
 hydrogens; for an sp³ carbon you nearly always want ``[CH2:1]`` or

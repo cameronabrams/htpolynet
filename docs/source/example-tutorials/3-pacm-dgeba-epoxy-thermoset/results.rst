@@ -4,7 +4,11 @@ Results
 -------
 
 The standard final-results bundle is in
-``proj-0/systems/final-results/``:
+``proj-0/systems/final-results/``.  Check ``summary.yaml`` there first:
+it records the bonds formed and the conversion reached against the
+target (with the reason if the cure fell short), along with atom and
+molecule counts, box, density, and the version, config and seed that
+made the build.  Then look at the structure:
 
 .. code-block:: console
 
@@ -48,12 +52,12 @@ Before and after
 
 Snapshots of one complete crosslink site (one PACM bonded to four
 DGEBAs at all four amine slots) alongside the initial liquid and
-the cured network.  Atoms are coloured CPK by element — carbon
-grey, nitrogen blue, oxygen red — so the colours in the detail
+the cured network.  Atoms are colored CPK by element — carbon
+gray, nitrogen blue, oxygen red — so the colors in the detail
 panel transfer directly to the bulk views.  In the bulk panels the
 amine→epoxide chemistry atoms (PAC ``N1``/``N2``, DGE ``C1``/``C2``,
 hydroxyl carbons, and DGE oxygens) are drawn in thick CPK Licorice
-on a faded grey lines background, so the crosslink sites stand out
+on a faded gray lines background, so the crosslink sites stand out
 from the DGEBA carrier mass:
 
 .. list-table::
@@ -82,7 +86,7 @@ DGEBA/PACM run, expect:
   share — antechamber + tleap dominate this stage;
 * ``cure`` iterations themselves are dominated by ``gmx-mdrun`` for the
   per-iteration relax + equilibrate cascades;
-* ``capping`` is fast (single iteration over the ~20 leftover oxiranes).
+* ``capping`` is fast (a single iteration over the leftover oxiranes).
 
 Comparing ``profile.json`` between a run with
 ``CURE.controls.min_bonds_per_iteration: 1`` and the default

@@ -27,16 +27,16 @@ What's chemically new here is the two-tier construction:
   / quad sub-units (``A2``, ``AO``, ``OBT``, ``OB3``, ``A3``,
   ``A4``).  Each of these is a real GAFF-parameterized molecule.  At
   build-stage, those sub-units are stitched into the two HTPB chains:
-  ``DHT`` is linear (three 18-residue ``A18`` segments capped at both
-  ends with ``TBO``); ``THT`` is branched (four segments meeting at a
-  central ``A4`` node, capped at all four arms).  Build-stage
+  ``DHT`` is linear (two ``TBO``-capped 18-residue segments joined
+  through the ``OB3`` trimer); ``THT`` is branched (three
+  ``TBO``-capped segments hanging off a central ``A4`` node).  Build-stage
   reactions inherit bonded parameters from the param-stage templates
   — no new ``antechamber`` runs at build-stage.
 * **Stage 2 — urethane cure.**  Each chain's terminal hydroxyl
   (``TBO.O1``) reacts with one of IPDI's two non-equivalent
   isocyanate carbons (``C1`` or ``C2`` of ``IPD``, which ``htpolynet``
-  cures in its active form; see the :ref:`monomers page <htpb_monomers>`
-  for what "active form" means here).  The result is a urethane bond
+  cures in an active form it derives from the real diisocyanate; see
+  the :ref:`monomers page <htpb_monomers>`).  The result is a urethane bond
   ``-O-C(=O)-N(H)-`` connecting the HTPB end to an IPDI residue.  IPD
   is bifunctional, so each IPD bridges two HTPB hydroxyls (potentially
   on different chains) and the network grows.

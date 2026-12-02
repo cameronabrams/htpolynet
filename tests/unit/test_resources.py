@@ -24,7 +24,7 @@ def test_root_is_a_directory(syslib):
     assert os.path.isdir(syslib.root)
 
 
-@pytest.mark.parametrize('subdir', ['example_depot', 'mdp', 'molecules', 'tcl'])
+@pytest.mark.parametrize('subdir', ['example_depot', 'mdp', 'molecules'])
 def test_bundled_resource_subdirs_present(syslib, subdir):
     assert os.path.isdir(os.path.join(syslib.root, subdir))
 

@@ -58,8 +58,8 @@ Before and after
 
 Snapshots of one complete urethane crosslink site (one IPDI tethered
 to two HTPB chain ends) alongside the densified liquid and the cured
-network.  Atoms are coloured CPK by element — carbon grey, nitrogen
-blue, oxygen red — so the colours in the detail panel transfer
+network.  Atoms are colored CPK by element — carbon grey, nitrogen
+blue, oxygen red — so the colors in the detail panel transfer
 directly to the bulk views.  In the bulk panels the polybutadiene
 backbone (``TB`` residues) is hidden — ex 5's crosslink density is
 so low that drawing the matrix swamps the urethane sites visually —

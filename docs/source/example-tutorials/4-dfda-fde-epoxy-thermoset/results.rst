@@ -68,12 +68,12 @@ Before and after
 
 Snapshots of one complete crosslink site (one DFA bonded to its
 amine-side FDEs) alongside the densified liquid and the cured
-network.  Atoms are coloured CPK by element — carbon grey, nitrogen
-blue, oxygen red — so the colours in the detail panel transfer
+network.  Atoms are colored CPK by element — carbon gray, nitrogen
+blue, oxygen red — so the colors in the detail panel transfer
 directly to the bulk views.  In the bulk panels the amine→epoxide
 chemistry atoms (DFA ``N1``/``N2``, FDE ``C1``/``C2``, hydroxyl
 carbons, and FDE oxygens) are drawn in thick CPK Licorice on a
-faded grey lines background, so the crosslink sites stand out
+faded gray lines background, so the crosslink sites stand out
 from the FDE carrier mass:
 
 .. list-table::

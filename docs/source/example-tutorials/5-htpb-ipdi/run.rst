@@ -14,7 +14,13 @@ day to overnight** rather than a coffee break.  The stage layout
 under ``proj-N/systems/`` is the standard one (``init/``,
 ``densification/``, ``precure/``, ``iter-K/``, ``capping/``,
 ``postcure/``, ``final-results/``, plus ``plots/`` and
-``profile.json``).
+``profile.json``).  ``proj-N/`` also keeps its own copy of
+``5-htpb-ipdi.yaml`` and of the diagnostic log, complete from its first
+line, and ``seed.txt``, the build's random seed.  At the end
+of the build, ``systems/final-results/summary.yaml`` records what it
+produced: atom and molecule counts, density, and the cure's bonds and
+conversion against ``desired_conversion``, with the reason if it fell
+short.
 
 Setup
 ^^^^^
@@ -127,8 +133,8 @@ only a handful of hydroxyl / isocyanate pairs are left unbonded,
 finding pairs within the bond-search radius requires the
 ``cure_drag`` step to pull distant atoms together over multiple MD
 segments, and each ``cure_drag`` cascade scales with the
-inter-atom separation.  ``min_bonds_per_iteration: 10`` is what
-keeps the iteration count from blowing up to 50+ at the tail;
+inter-atom separation.  ``min_bonds_per_iteration`` (10 by default;
+this YAML does not set it) is what keeps the iteration count from blowing up to 50+ at the tail;
 raising it further would slightly reduce iteration count but each
 iteration would have to drag further-apart atoms together, with
 diminishing returns.

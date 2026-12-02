@@ -27,13 +27,22 @@ This kicks off the full workflow:
    pre-equilibration, two 300/600 K cycles, post-equilibration.
 
 Each stage writes into its own subdirectory under ``proj-N/systems/``,
-where ``N`` is the next available index (the line ``Working in new
-project proj-N`` near the top of ``diagnostics.log`` tells you which
-one was chosen).  For this no-cure build you'll see:
+where ``N`` is the next available index (the line ``New project in
+.../proj-N`` near the top of ``diagnostics.log`` tells you which one
+was chosen).  The project directory also keeps its own copy of the
+configuration file and of the diagnostic log, complete from its first
+line, so a project still says what made it if several builds share the
+base directory.  For this no-cure build you'll see:
 
 .. code-block:: text
 
    proj-0/
+   ├── 0-liquid-styrene.yaml # copy of the configuration that ran
+   ├── diagnostics.log       # copy of the log named by -diag
+   ├── seed.txt              # the build seed
+   ├── profile.json          # wall-clock + subprocess timing breakdown
+   ├── molecules/
+   ├── plots/
    └── systems/
        ├── init/             # initial packed box
        ├── densification/    # min + nvt + npt cascade output

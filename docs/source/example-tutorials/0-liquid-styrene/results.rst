@@ -17,9 +17,15 @@ At the end of the run, ``proj-N/systems/final-results/`` contains:
 
      $ vmd final.viz.psf final.gro -e final.viz.tcl
 
-A useful sanity check: read off the final box volume and the total
-mass (1000 × styrene = 1000 × 104.15 g/mol) to compute density, and
-compare to liquid styrene's literature value of ~909 kg/m³ at 25 °C.
+* ``summary.yaml`` — a record of what the build produced: atom and
+  molecule counts, net charge, box and density, and the version, config
+  and seed that made it.
+* ``seed.txt`` — the build seed.  The same seed rebuilds the same
+  starting box; give replicates different seeds, or none.
+
+A useful sanity check: read the final density from ``summary.yaml``
+(or compute it from the final box volume and the total mass,
+1000 × 104.15 g/mol for styrene), and compare to liquid styrene's literature value of ~909 kg/m³ at 25 °C.
 Because the equilibration is deliberately short, expect the result to
 *approach* but not match the literature value — the point of this
 example is plumbing, not production-quality property estimation.

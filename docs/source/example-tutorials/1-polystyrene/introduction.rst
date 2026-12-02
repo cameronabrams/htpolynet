@@ -18,9 +18,11 @@ Like example 0, this is a single self-contained YAML — no shell script,
 no pre-generated mol2.  The styrene SMILES is in the ``constituents``
 block and ``htpolynet`` materializes ``STY.mol2`` itself at the start of
 the run.  What this example *adds* over example 0 is the cure chemistry:
-a single C–C inter-monomer reaction (``cure`` stage) and a corresponding
-cap reaction (``cap`` stage) that restores the vinyl double bond on
-any monomer that did not react.
+an ``activate`` key on ``STY`` naming the C=C bond the cure consumes,
+and a single C–C inter-monomer reaction (``cure`` stage).  From the
+``activate`` key ``htpolynet`` also writes the ``cap``-stage reaction
+that restores the vinyl double bond on any monomer that did not react;
+you do not write it yourself.
 
 .. note::
 
@@ -29,6 +31,6 @@ any monomer that did not react.
    iterations dominate overall wall time).  If you just want a smoke
    test, drop ``constituents.STY.count`` to ~200 before running.
 
-The next page covers what the styrene "monomer" actually looks like in
-the config, and why we represent it in its saturated *active* form
-rather than as the natural vinyl.
+The next page covers how styrene is written in the config, and the
+saturated *active* form that ``htpolynet`` derives from it and actually
+parameterizes.

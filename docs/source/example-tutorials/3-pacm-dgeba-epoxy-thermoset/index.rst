@@ -17,9 +17,11 @@ amines.  Compared to :ref:`example 2 <bgs_tutorial>`, the new wrinkles are:
   equivalent reactive nitrogens.  The ``symmetry_equivalent_atoms``
   block tells ``htpolynet`` to expand the user-supplied reactions into
   the full set of symmetry-equivalent products.
-* **A cap reaction that re-forms a ring**.  Any leftover unreacted
-  oxirane gets its hydroxyl-to-carbon bond re-formed as an epoxide
-  three-ring at the end of the build.
+* **A monomer written as it really is**.  DGEBA is given as the real
+  diepoxide, and its ``activate`` key names the ring bonds the cure
+  opens.  ``htpolynet`` derives the active form it cures from that, and
+  writes the cap reaction that re-closes any oxirane still unreacted at
+  the end of the build.
 
 .. note::
 

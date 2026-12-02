@@ -13,7 +13,12 @@ From inside the working directory containing
 Stage layout under ``proj-N/systems/`` is the same as
 :ref:`example 1 <ps_run>` — ``init/``, ``densification/``, ``precure/``,
 ``iter-K/``, ``capping/``, ``postcure/``, ``final-results/`` — plus
-``plots/`` and ``profile.json`` at the project root.
+``plots/`` and ``profile.json`` at the project root.  The project
+directory also keeps its own copy of the config
+(``proj-0/3-pacm-dgeba-epoxy-thermoset.yaml``) and of the diagnostic
+log (``proj-0/diagnostics.log``), and ``seed.txt`` with the build's
+seed; ``final-results/`` gets ``summary.yaml`` and another
+``seed.txt``.
 
 Setup
 ^^^^^
@@ -48,8 +53,10 @@ Densification + precure
 ^^^^^^^^^^^^^^^^^^^^^^^
 
 This is a more compact monomer pair than the bisGMA/styrene system,
-so the starting density (300 kg/m³) is higher and a single 300 ps NPT
-suffices to reach ~1.05 g/cm³ — no ``repeat: 8`` trick needed.
+so the starting density (300 kg/m³) is higher.  The 300 ps NPT segment
+carries a ``converge`` block, so it is repeated (up to 6 times) until
+the mean density is known to within 1 kg/m³, rather than run a fixed
+number of times.
 
 .. code-block:: text
 
@@ -63,8 +70,8 @@ suffices to reach ~1.05 g/cm³ — no ``repeat: 8`` trick needed.
 CURE iterations
 ^^^^^^^^^^^^^^^
 
-Target conversion is 0.95, so the cure aims for 380 of the maximum
-400 bonds.  Early iterations are productive (dozens of bonds at a
+Target conversion is 0.95, so the cure aims for 3040 of the maximum
+3200 bonds.  Early iterations are productive (dozens of bonds at a
 time); the long tail picks up bonds in ones and twos with the
 search-radius growth machinery doing the work.  At the default
 ``min_bonds_per_iteration: 10`` a typical run takes ~15–20
@@ -122,8 +129,8 @@ at a time".
 Capping and postcure
 ^^^^^^^^^^^^^^^^^^^^
 
-20 oxirane rings are unreacted at 95 % conversion, so capping has real
-work to do:
+At 95 % conversion 5 % of the oxirane rings are still unreacted, so
+capping has real work to do:
 
 .. code-block:: text
 
@@ -135,6 +142,6 @@ work to do:
 
 The final density after postcure landed around 1.09 g/cm³ in a
 representative run.  ``htpolynet`` then writes ``final.gro``,
-``final.top``, ``final.tpx``, ``final.grx``, the VMD viz pair, and the
-profile report.  The next page covers a few of the diagnostic plots:
+``final.top``, ``final.tpx``, ``final.grx``, the VMD viz pair,
+``summary.yaml`` and ``seed.txt``, and the profile report.  The next page covers a few of the diagnostic plots:
 :ref:`pde_results`.

@@ -273,3 +273,45 @@ def test_run_leaves_its_log_and_config_in_the_project(tmp_path, clean_root_logge
     assert 'htpolynet runtime begins' in projlog and 'htpolynet runtime ends' in projlog
     assert 'New project in' in projlog
     assert projlog.count('\n') == baselog.count('\n')
+
+
+# --- run --strict-cure ---------------------------------------------------------
+
+@pytest.mark.parametrize('strict,short,code', [
+    (True, ['The cure stopped short'], 3),
+    (True, [], None),
+    (False, ['The cure stopped short'], None),
+])
+def test_strict_cure_exits_3_only_when_asked_and_short(tmp_path, clean_root_logger, strict, short, code):
+    from htpolynet import cli
+    clean_root_logger()
+    (tmp_path / 'build.yaml').write_text('Title: test\n')
+    argv = ['run', 'build.yaml'] + (['--strict-cure'] if strict else [])
+    args = _build_parser().parse_args(argv)
+    cwd = os.getcwd()
+    os.chdir(tmp_path)
+    try:
+        with mock.patch.object(cli, 'Runtime') as R, mock.patch.object(cli.software, 'sw_setup'), \
+             mock.patch.object(cli.software, 'to_string', return_value='software'):
+            R.return_value.cure_shortfalls.return_value = short
+            if code is None:
+                cli.run(args)
+            else:
+                with pytest.raises(SystemExit) as e:
+                    cli.run(args)
+                assert e.value.code == code
+        R.return_value.do_workflow.assert_called_once()   # outputs come first
+    finally:
+        os.chdir(cwd)
+
+
+def test_strict_cure_reaches_the_slurm_script():
+    from htpolynet.external.slurm import _build_run_cmd
+    assert '--strict-cure' in _build_run_cmd('c.yaml', {'strict_cure': True})
+
+
+def test_cure_shortfalls_names_a_short_ring_cure(tmp_path):
+    rt = fake_runtime(tmp_path, cum=90)
+    rt._ring_state = (types.SimpleNamespace(rings=10, conversion=0.5), 0.95)
+    short = rt.cure_shortfalls()
+    assert len(short) == 1 and 'ring cure' in short[0] and '0.500 against 0.950' in short[0]

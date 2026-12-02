@@ -131,7 +131,10 @@ After ``postsim`` finishes, fit *T*:sub:`g` with:
 
     $ htpolynet plots post --cfg postsim.yaml --proj proj-0
 
-This writes ``tg.png`` and one CSV per ladder in ``proj-0/plots/``.
+This writes, in the directory you run it from, ``tg.png``, one ``ladder<N>-data.csv``
+of mean density against temperature per ladder, and ``tg.csv``, one row per ladder
+with its *T*:sub:`g`, the per-build spread, the range over fit windows, whether it is
+quotable, and the slopes of the two fitted lines.
 
 .. figure:: pics/tg.png
 

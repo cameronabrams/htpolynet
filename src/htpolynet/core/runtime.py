@@ -98,6 +98,30 @@ def initial_box_size(densification_dict, mass_kg):
     return np.array([L0_nm, L0_nm, L0_nm]) * ar
 
 
+def prepare_cure_dict(cure, basedict):
+    """Applies the top-level fallbacks to a CURE block and warns about ignored keys.
+
+    A top-level ``ncpu`` is the bond search's worker count when
+    ``CURE.controls.ncpu`` is not set; it used to be read and then ignored.
+    ``cutoff_pad`` in ``drag`` or ``relax`` has no effect, so a config that sets
+    it is told so.
+
+    Args:
+        cure (dict): the CURE block; changed in place
+        basedict (dict): the whole configuration, as read
+
+    Returns:
+        dict: cure
+    """
+    controls=cure.setdefault('controls',{})
+    if basedict.get('ncpu') is not None and controls.get('ncpu') is None:
+        controls['ncpu']=basedict['ncpu']
+    if any('cutoff_pad' in (cure.get(k) or {}) for k in ('drag','relax')):
+        logger.warning('CURE drag/relax cutoff_pad is not used and is ignored: the cutoffs are the larger '
+                       'of CURE.gromacs.rdefault and the longest pair distance, with no pad')
+    return cure
+
+
 class Runtime:
     """Manages all aspects of a system build using HTPolyNet.
     """
@@ -109,7 +133,7 @@ class Runtime:
             'mdrun': 'gmx mdrun'
         },
         'ambertools': {
-            'charge_method': 'gas'
+            'charge_method': 'bcc'
         },
         'densification': {
             # no initial_density: its presence means "the user gave it"; see initial_box_size
@@ -200,7 +224,7 @@ class Runtime:
         self.ncpu=self.cfg.ncpu
         if self.cfg.cure:
             logger.debug('Setting up cure controller')
-            self.cc=CureController(self.cfg.cure)
+            self.cc=CureController(prepare_cure_dict(self.cfg.cure,self.cfg.basedict))
         # Write generated mol2 into the user library (rootPath/lib/...) so that
         # pfs.checkout() finds them later when molecule.generate() runs from
         # inside the project directory.  Defaulting to a relative path here
@@ -954,6 +978,22 @@ class Runtime:
             'reached_target': short is None,
             'shortfall': short,
         }
+
+    def cure_shortfalls(self):
+        """Says which cures stopped short of their targets.
+
+        Returns:
+            list: one message per cure (pairwise, ring) that missed its target; empty if none did
+        """
+        short=[]
+        cure=self._cure_summary()
+        if cure is not None and not cure['reached_target']:
+            short.append(cure['shortfall'])
+        ring=self._ring_cure_summary()
+        if ring is not None and ring['desired_conversion'] is not None and ring['conversion']<ring['desired_conversion']:
+            short.append(f'The ring cure stopped short of its target: conversion {ring["conversion"]:.3f} '
+                         f'against {ring["desired_conversion"]:.3f}')
+        return short
 
     def _ring_cure_summary(self):
         """The ring cure's outcome, or None if the build has no ring cure."""

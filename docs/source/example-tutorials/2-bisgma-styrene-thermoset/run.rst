@@ -13,18 +13,22 @@ From inside the working directory containing
 The stage layout under ``proj-N/systems/`` is the same as
 :ref:`example 1 <ps_run>` — ``init/``, ``densification/``, ``precure/``,
 ``iter-K/`` (one per CURE iteration), ``capping/``, ``postcure/``,
-``final-results/`` — plus ``plots/`` and ``profile.json`` at the project
-root.
+``final-results/`` — plus ``plots/``, ``profile.json``, ``seed.txt``,
+and copies of the configuration file and of ``diagnostics.log`` at the
+project root.
 
 Setup
 ^^^^^
 
 The ``setup`` stage is where the ``param``-stage reactions actually run.
-After parameterizing the three primitive species, ``htpolynet`` assembles
+``htpolynet`` first applies each ``activate`` key, deriving the active
+forms of STY and HIE and writing the two cap reactions.  After
+parameterizing the three primitive species, it assembles
 ``GM1`` and then ``GMA``, then enumerates the 16 GMA diastereomers
 implied by HIE's ``stereocenters`` declaration, and finally builds the 32
 chain-expanded cure templates.  An abbreviated view of the diagnostic log
-during this stage:
+during this stage, recorded from the earlier, smaller build (150 STY and
+75 GMA):
 
 .. code-block:: text
 
@@ -62,8 +66,9 @@ Densification
 ^^^^^^^^^^^^^
 
 Eight consecutive 100 ps NPT segments compress the initial 100 kg/m³
-liquid up to roughly the polymer's bulk density.  Sample trace from the
-diagnostic log:
+liquid up to roughly the polymer's bulk density, and ``converge`` then
+extends it until the density settles.  Sample trace from the diagnostic
+log of the earlier, smaller build, which predates ``converge``:
 
 .. code-block:: text
 
@@ -83,8 +88,11 @@ By the end of densification the liquid is at roughly 1.02 g/cm³.
 CURE iterations
 ^^^^^^^^^^^^^^^
 
-With ``desired_conversion: 0.95`` and a max of 300 bonds, the target is
-285 bonds.  Early iterations grab dozens of bonds at a time at the
+Each STY and each HIE moiety carries one ``C1``–``C2`` pair, so 1200
+STY and 600 GMA (1200 HIE) allow at most 2400 cure bonds, and
+``desired_conversion: 0.95`` sets the target at 2280.  (In the earlier,
+smaller build excerpted below, 150 STY and 75 GMA allowed 300, and the
+target was 285.)  Early iterations grab dozens of bonds at a time at the
 default 0.5 nm search radius; as conversion approaches the target, the
 remaining reactive pairs get sparser and ``htpolynet`` has to grow the
 radius (and sometimes drag pairs in) to find anything.  A typical run
@@ -120,13 +128,14 @@ Excerpted from a representative log:
 
 .. tip::
 
-   This is exactly the workflow ``CURE.controls.min_bonds_per_iteration``
-   was designed to compress.  Setting it to e.g. ``10`` would make
-   ``htpolynet`` grow the radius further on the late iterations so each
-   one picks up at least 10 bonds before relaxation.  Whether that's a
-   win depends on whether your relax cascade can absorb the larger
-   strained-bond batches — try it on this example and watch how many
-   iterations are needed.
+   The late iterations, each picking up a handful of bonds, are what
+   ``CURE.controls.min_bonds_per_iteration`` is designed to compress:
+   ``htpolynet`` keeps growing the search radius until an iteration has
+   at least that many bonds, clamped against the bonds still needed to
+   reach the target.  Raising it above the default ``10`` batches more
+   bonds per iteration.  Whether that's a win depends on whether your
+   relax cascade can absorb the larger strained-bond batches — try it
+   on this example and watch how many iterations are needed.
 
 Capping and postcure
 ^^^^^^^^^^^^^^^^^^^^
@@ -148,7 +157,10 @@ the recorded run above predates them and called them ``styCC`` and
 
 Postcure runs two more 300/600 K annealing cycles plus a 100 ps NPT at
 300 K, then ``htpolynet`` writes ``final.gro``, ``final.top``,
-``final.tpx``, ``final.grx`` plus the VMD viz pair into
-``proj-N/systems/final-results/`` and emits the run profile.
+``final.tpx``, ``final.grx``, the VMD viz files, ``summary.yaml`` and
+``seed.txt`` into ``proj-N/systems/final-results/`` and emits the run
+profile.  A cure that hits ``max_iterations`` short of its target still
+finishes, with a warning; ``summary.yaml`` records the conversion
+reached against the target and what stopped it.
 
 Now to look at some :ref:`results <bgs_results>`.

@@ -249,7 +249,8 @@ The output and the two "short" figures below were recorded with HTPolyNet 1.0.6,
 300-600 K ladders run heating first, when each ``deform`` stage was a single 10 ps pull to 1 % strain and *E* was one fit to the
 averaged curve.  With the stanzas above, ``plots post`` instead fits all nine pulls and
 reports ``E = <mean> +/- <standard error> GPa``, writes the individual fits to
-``E-fits.csv``, and logs how far each *T*:sub:`g` moves with the fit window.
+``E-fits.csv``, logs how far each *T*:sub:`g` moves with the fit window, and writes
+the *T*:sub:`g` values to ``tg.csv``, one row per ladder.
 
 .. code-block:: bash
 
@@ -327,7 +328,7 @@ Then
 
     $ htpolynet analyze -cfg fv.yaml -proj proj-0
 
-So we can look at ``analyze/freevolume/ffv.dat``:abbr:
+So we can look at ``analyze/freevolume/ffv.dat``:
 
 .. code-block:: console
 

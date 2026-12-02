@@ -112,4 +112,6 @@ def _build_run_cmd(config_file, run_args):
         parts.append('--no-banner')
     if run_args.get('seed') is not None:
         parts += ['--seed', str(run_args['seed'])]
+    if run_args.get('strict_cure'):
+        parts.append('--strict-cure')
     return ' '.join(parts)

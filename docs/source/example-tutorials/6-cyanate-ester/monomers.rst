@@ -34,16 +34,19 @@ The atom-mapped SMILES:
   one reaction on the :ref:`next page <badcy_reactions>`, which is written against
   ``N1`` and ``C1``, applies to either group of any monomer.
 * There are **no sacrificial hydrogens**.  Cyclotrimerization is an addition: the
-  triazine's atoms are the cyanate groups' own C and N atoms, and nothing leaves.
+  triazine's atoms are the cyanate groups' own C and N atoms, and nothing leaves.  So
+  the monomer the cure starts from is the real monomer, and unlike the earlier
+  examples there is no ``activate`` key: there is no active form to derive and no cap
+  reaction to write.
 
 Counting groups
 ^^^^^^^^^^^^^^^
 
-360 BDC × 2 cyanate groups = 720 groups, so full conversion would be 240 triazine
-rings and 720 new bonds.  The build does not reach full conversion -- no real cure
+2880 BDC × 2 cyanate groups = 5760 groups, so full conversion would be 1920 triazine
+rings and 5760 new bonds.  The build does not reach full conversion -- no real cure
 does -- and the groups left over stay as intact -O-C#N end groups, which need no
 further treatment.  The diagnostic log reports the group count when the ring cure
-starts::
+starts; on the earlier 360-monomer build recorded on these pages it read::
 
    Ring cure begins: 720 reactive BDC group(s), (('N1', 'C1'), ('N2', 'C2')), template BDC3
 
