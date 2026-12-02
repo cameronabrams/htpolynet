@@ -1735,9 +1735,9 @@ Coverage as of the last measurement: **38.8%** overall.
   `np.random.random()` in the bond search (`cure/curecontroller.py`),
   `random.sample` over conformers (`core/runtime.py`), `gmx insert-molecules`, whose
   `-seed` defaults to 0 ("generate"), so the initial packing itself is a fresh draw,
-  and every stage that sets `gen-vel = yes` without a `gen-seed`. GROMACS does write
-  its draws into each stage's `mdout.mdp`, but the cure deletes or overwrites most
-  of those intermediates. The deeper limit is that mdrun is not bitwise reproducible
+  and every stage that sets `gen-vel = yes` without a `gen-seed`. GROMACS writes its
+  draws into each stage's `mdout.mdp`; whether the cure keeps those for every stage
+  has not been checked. The deeper limit is that mdrun is not bitwise reproducible
   across thread counts, domain decompositions or GPUs, and the dynamics are chaotic.
   So even with every seed fixed, the densified box diverges, and with it which pairs
   fall inside the bond-search radius. Fixed seeds reproduce a cure only on the same
