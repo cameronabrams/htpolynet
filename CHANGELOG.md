@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-02
+
 ### Fixed
 
 - **An mdp file with comments could be misread or crash the parser.** `;` was not
