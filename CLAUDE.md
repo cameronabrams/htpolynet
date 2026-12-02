@@ -59,6 +59,13 @@ broke it:
   which surfaces latent RST errors. The usual one is a bullet list with no
   blank line before it, which docutils rejects.
 
+## Example monomer figures
+
+`docs/source/example-tutorials/<example>/pics/monomers/*.png` are generated
+from the bundled configs by `uv run python docs/scripts/draw_monomers.py`.
+Rerun it whenever an example's `constituents` change; do not edit the PNGs by
+hand.
+
 ## Releases
 
 Use `scripts/release.sh <version>`. It rotates `[Unreleased]` into a dated

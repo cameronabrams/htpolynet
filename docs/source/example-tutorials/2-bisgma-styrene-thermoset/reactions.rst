@@ -18,14 +18,14 @@ Building bisGMA at runtime
 
            Bisphenol-A (BPA)
 
-      - .. figure:: pics/HIE.png
-
-           HIE: the active form ``htpolynet`` derives from glycidyl
-           methacrylate, with its C=C and epoxide both opened
-
       - .. figure:: pics/GMA.png
 
            bisGMA (active form)
+
+.. figure:: pics/monomers/HIE.png
+   :align: center
+
+   HIE, glycidyl methacrylate, as the configuration writes it (left) and the active form ``htpolynet`` derives from its ``activate`` list (right): the C=C and the epoxide's O--C4 bond are both opened, and each opened atom gains a hydrogen.  Reactive atoms are highlighted and labeled with their ``reactive_atoms`` names.
 
 The first reaction joins one HIE to one of BPA's two phenolic
 hydroxyls, bonding the hydroxyl O to ``C4``, the epoxide carbon the

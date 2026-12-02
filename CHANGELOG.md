@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still showed hand-opened epoxides.  YAML excerpts, counts and output file
   lists match the bundled configs, and example 3's stereoisomer count is
   corrected (4 per DGEBA, not 16).
+- Monomer figures for examples 2, 4, 5 and 6, which had none or only the
+  active form, and a labeled one for example 0: each shows the monomer as its
+  config writes it, reactive atoms labeled, beside the active form htpolynet
+  derives.  `docs/scripts/draw_monomers.py` draws them from the bundled configs
+  with htpolynet's own activation code, so they can be regenerated rather than
+  drift.
 
 ### Fixed
 

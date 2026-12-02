@@ -27,6 +27,12 @@ already in the form the urethane cure consumes.
 OB: 1-butene
 ^^^^^^^^^^^^
 
+.. figure:: pics/monomers/OB.png
+   :align: center
+   :width: 300px
+
+   OB as the configuration writes it.  Reactive atoms are highlighted and labeled with their ``reactive_atoms`` names; it needs no ``activate``.
+
 A four-carbon vinyl monomer; the vinyl C=C provides the bond-forming
 site for chain extension.
 
@@ -45,6 +51,12 @@ chain plus a long tail of ``TB`` segments and a ``TBO`` end-cap.
 TB: trans-2-butene
 ^^^^^^^^^^^^^^^^^^
 
+.. figure:: pics/monomers/TB.png
+   :align: center
+   :width: 300px
+
+   TB as the configuration writes it.  Reactive atoms are highlighted and labeled with their ``reactive_atoms`` names; it needs no ``activate``.
+
 The repeat unit.  HTPB chains are mostly polymerized trans-2-butene.
 
 .. code-block:: yaml
@@ -61,6 +73,12 @@ because of this internal unsaturation.
 
 TBO: 1-hydroxy-trans-2-butene
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. figure:: pics/monomers/TBO.png
+   :align: center
+   :width: 300px
+
+   TBO as the configuration writes it.  Reactive atoms are highlighted and labeled with their ``reactive_atoms`` names; it needs no ``activate``.
 
 The chain terminator: a 2-butene unit with one methyl replaced by a
 hydroxymethyl.  Provides the reactive ``-OH`` group at the chain end
@@ -80,6 +98,11 @@ on each terminus, so linear ``DHT`` has 2 hydroxyls and branched
 
 IPD: isophorone diisocyanate
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. figure:: pics/monomers/IPD.png
+   :align: center
+
+   IPD as the configuration writes it (left) and the active form ``htpolynet`` derives from its ``activate`` list (right).  Reactive atoms are highlighted and labeled with their ``reactive_atoms`` names.
 
 `Isophorone diisocyanate
 <https://en.wikipedia.org/wiki/Isophorone_diisocyanate>`_ is a

@@ -6,9 +6,9 @@ The Styrene Monomer
 Styrene is a vinyl monomer, and since this example does no curing it is
 simulated as it really is, vinyl group and all (``c1ccccc1C=C``).
 
-.. figure:: ../1-polystyrene/pics/STYCC.png
+.. figure:: pics/monomers/STY.png
    :align: center
-   :width: 240px
+   :width: 300px
 
    Styrene.  ``C1`` and ``C2`` are the vinyl carbons.
 

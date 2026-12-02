@@ -12,6 +12,12 @@ One constituent:
 BDC
 ^^^
 
+.. figure:: pics/monomers/BDC.png
+   :align: center
+   :width: 300px
+
+   BDC as the configuration writes it.  Reactive atoms are highlighted and labeled with their ``reactive_atoms`` names; it needs no ``activate``.
+
 .. admonition:: Placeholder
    :class: caution
 

@@ -6,6 +6,11 @@ Monomers
 FDE
 ^^^
 
+.. figure:: pics/monomers/FDE.png
+   :align: center
+
+   FDE as the configuration writes it (left) and the active form ``htpolynet`` derives from its ``activate`` list (right).  Reactive atoms are highlighted and labeled with their ``reactive_atoms`` names.
+
 FDE — *furfurylmethylenediepoxide*, name ``FDE`` — is the diepoxide
 hardener.  Its skeleton is a tertiary nitrogen with three arms:
 
@@ -48,6 +53,12 @@ from flipping the chiral carbons.
 
 DFA
 ^^^
+
+.. figure:: pics/monomers/DFA.png
+   :align: center
+   :width: 300px
+
+   DFA as the configuration writes it.  Reactive atoms are highlighted and labeled with their ``reactive_atoms`` names; it needs no ``activate``.
 
 DFA — *difurfuryl diamine* — is the diamine that plays the role of
 PACM.  Two furfurylmethylamine units are joined by a central methylene
