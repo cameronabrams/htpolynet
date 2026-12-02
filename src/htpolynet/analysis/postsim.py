@@ -34,7 +34,7 @@ class PostSimMD:
             'gmx': 'gmx',
             'mdrun': 'gmx mdrun',
             'options': '-quiet -nobackup',
-            'mdrun_single_molecule': 'gmx mdrun mdrun'
+            'mdrun_single_molecule': 'gmx mdrun'
         },
         'ps': 1000,
         'T': 300,
@@ -50,7 +50,9 @@ class PostSimMD:
         for p,v in indict.items():
             if not p in self.default_params:
                 if strict:
-                    logger.info(f'Ignoring directive \'{p}\' in yaml input file')
+                    # a typo'd key used to be noted at INFO while its default ran
+                    logger.warning(f'Ignoring unknown directive \'{p}\' in the {type(self).__name__} stage; '
+                                   f'its default runs instead (known: {", ".join(self.default_params)})')
                 else:
                     self.params[p]=v
                     
@@ -61,7 +63,7 @@ class PostSimMD:
             mdp_pfx (str): filename prefix for output files, defaults to 'npt'
         """
         p=self.params
-        logger.info(f'do {p}')
+        logger.debug(f'do {p}')
         # if a gromacs dict is passed in, assume this overrides the one read in from the file
         if gromacs_dict:
             software.set_gmx_preferences(gromacs_dict)
@@ -196,7 +198,7 @@ class PostSimLadder(PostSimMD):
             'gmx': 'gmx',
             'mdrun': 'gmx mdrun',
             'options': '-quiet -nobackup',
-            'mdrun_single_molecule': 'gmx mdrun mdrun'
+            'mdrun_single_molecule': 'gmx mdrun'
         },
         'output_deffnm':'ladder',
         'traces': ['Temperature','Density','Volume'],
@@ -302,7 +304,7 @@ class PostSimDeform(PostSimMD):
             'gmx': 'gmx',
             'mdrun': 'gmx mdrun',
             'options': '-quiet -nobackup',
-            'mdrun_single_molecule': 'gmx mdrun mdrun'
+            'mdrun_single_molecule': 'gmx mdrun'
         },
         'output_deffnm':'deform-x',
         'traces': ['Box-X','Pres-XX'],
@@ -434,7 +436,7 @@ class PostSimShear(PostSimMD):
             'gmx': 'gmx',
             'mdrun': 'gmx mdrun',
             'options': '-quiet -nobackup',
-            'mdrun_single_molecule': 'gmx mdrun mdrun'
+            'mdrun_single_molecule': 'gmx mdrun'
         },
         'output_deffnm':'shear-xy',
         'traces': ['Box-YX','Pres-XY'],
@@ -672,7 +674,7 @@ def postsim(args):
         args (argparse.Namespace): command-line arguments
     """
     setup_logging(args.loglevel, no_banner=args.no_banner)
-    ess='y' if len(args.proj)==0 else 'ies'
+    ess='y' if len(args.proj)==1 else 'ies'
     ogromacs={}
     if args.ocfg:
         ocfg=Configuration.read(args.ocfg)

@@ -136,11 +136,11 @@ seed. Record the commit (`htpolynet info`) too when the result matters.
 ## Reading the results
 
 ```bash
-htpolynet plots build --proj proj-0     # traces, reaction graph, cluster sizes
+htpolynet plots build --proj proj-0 --buildplot t g c   # traces, reaction graph, cluster sizes
 htpolynet make-viz -top final.top -gro final.gro
-htpolynet postsim postsim.yaml --proj proj-0
-htpolynet plots post --proj proj-0      # E and Tg
-htpolynet analyze analyze.yaml --proj proj-0
+htpolynet postsim -cfg postsim.yaml -proj proj-0
+htpolynet plots post --cfg postsim.yaml --proj proj-0   # E and Tg; needs the postsim config
+htpolynet analyze -cfg analyze.yaml -proj proj-0
 ```
 
 **The postcure NPT plateau is not an equilibrated density.** It is an

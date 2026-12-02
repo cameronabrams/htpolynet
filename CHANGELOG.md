@@ -7,6 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`densification.initial_boxsize` could not be used.**  The schema filled in
+  `initial_density: 200` whenever it was absent, so every config that gave only a
+  box size failed "Cannot specify both".  Neither key has a default now; with
+  neither, the box is packed at 200 kg/m^3 as before.
+- **A cure that stops short of its target says so.**  Reaching
+  `max_iterations`, or a bond search that finds nothing even at its largest radius,
+  used to end the cure silently; a build that asked for 0.95 and reached 0.60
+  looked like any other.  It now logs a warning with the bonds formed, the
+  conversion reached against the target, and which limit stopped it.
+- **The NaN checks after template mapping almost never fired.**  They raised only
+  when every atom-index column held a NaN.  They now raise on a NaN in any column
+  and name the columns.
+- **A stereoisomer flip could use the wrong rotation axis.**  When a stereocenter's
+  two-ligand group was the one to rotate, the second ligand's index was never set,
+  so the flip used one left over from an earlier stereocenter, or raised
+  NameError.  A stereocenter this rotation cannot invert is now reported as a
+  warning instead of a debug line, and that check is reachable again.
+- **`CURE.equilibrate.ps` and `ring_cure.equilibrate.ps` were ignored.**  A
+  schema default of `nsteps: 50000` always won.  The default is now `ps: 100`, the
+  same duration, and a `ps` given alone is honored; `nsteps` still wins when both
+  are set.
+- **Drag, relax and ring-cure stages can be given `ps`.**  It was documented, but
+  the drag and relax ladders raised KeyError without `nsteps`, and the ring cure
+  silently ran 1000 steps.  `ps` is now converted with the stage's timestep.
+  `repeat`, documented there too, has never been used in these stages and now
+  says so with a warning when set.
+- **`CURE.drag.nstages` can set the stage count.**  It was only read as an
+  on-switch, so a drag block with `nstages` and no `increment` divided by zero.
+  `increment` still sets the count when positive.
+- **`CURE.drag.kb` is used.**  The restraint constant was hardcoded at 300000
+  kJ/mol/nm^2 whatever the config said.  The default is unchanged.
+- **The cure's per-iteration bond limit allowed one bond too many.**
+- **`postsim` and `analyze` dropped their GROMACS options.**  Their configs, and
+  the docs, spell the flags `options`, which was never read, so `-nobackup` did
+  not reach `gmx`.  `options` is now accepted alongside `gmx_options`, and the
+  built-in single-molecule command no longer reads `gmx mdrun mdrun`.
+- **`gen-slurm-script --loglevel info` was dropped**, so a generated job ran at
+  `run`'s default, debug.
+- **`input-check -lib` was ignored**, and a constituent found only in the user
+  cache or the bundled library was silently left out of the atom total.
+  `input-check` now searches `-lib`, the cache and the bundled library, as `run`
+  does, and names any constituent it cannot find.
+- **`plots build -n` miscounted chains between crosslinks.**  Each monomer was
+  labeled by whichever of its bonds was read last, a single-monomer segment read
+  the first node of the whole graph, and the longest bridge length was dropped
+  from the histogram.  It now refuses a graph that has no `GMA`, since the
+  crosslinker name is still fixed to example 2's.
+- **The shipped Claude skill gave `postsim`, `analyze` and `plots post` command
+  lines that do not parse.**  A test now parses every command in it.
+- **Postcure annealing given in `nsteps` raised TypeError.**
+- Smaller: a bond that joins two residues already connected, without being marked
+  as ring-closing, raises an error that says so instead of IndexError; a new
+  bond between atoms of a 1-4 pair now removes the pair, which a mis-indexed test
+  had never done; `insert-molecules` placing too few molecules reports the counts
+  and what to change instead of "need bigger box"; unknown `postsim` and `analyze`
+  keys are warnings (and `analyze` no longer keeps them); a reaction that the ring
+  cure forms no longer draws "No bonds will be formed" every cure iteration; the
+  obabel-conformer minimization check now works; `analyze` no longer prints each
+  stage to stdout; a few log lines named the wrong atom or file.
+
 ## [2.19.0] - 2026-12-02
 
 ### Fixed

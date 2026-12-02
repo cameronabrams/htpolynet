@@ -133,9 +133,10 @@ def test_preamble_is_ignored_in_container_mode():
 # --- the htpolynet run command --------------------------------------------
 
 def test_run_cmd_defaults_are_left_implicit():
-    """Defaults are omitted so the emitted line stays readable."""
+    """Defaults are omitted so the emitted line stays readable -- except the log level,
+    whose default differs between gen-slurm-script (info) and run (debug)."""
     cmd = _build_run_cmd('c.yaml', {'lib': 'lib', 'proj': 'next', 'loglevel': 'info'})
-    assert cmd == 'htpolynet run c.yaml'
+    assert cmd == 'htpolynet run c.yaml --loglevel info'
 
 
 def test_run_cmd_includes_non_default_values():
@@ -160,3 +161,9 @@ def test_run_cmd_boolean_flags(key, flag):
 def test_run_cmd_names_the_config_first():
     cmd = _build_run_cmd('my-config.yaml', {'proj': 'p'})
     assert cmd.startswith('htpolynet run my-config.yaml')
+
+
+def test_loglevel_info_reaches_the_run_line():
+    """run defaults to debug, so leaving out 'info' as "the default" ran the job at debug."""
+    assert '--loglevel info' in _build_run_cmd('c.yaml', {'loglevel': 'info'})
+    assert '--loglevel debug' in _build_run_cmd('c.yaml', {'loglevel': 'debug'})

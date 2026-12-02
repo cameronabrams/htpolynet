@@ -90,3 +90,25 @@ def set_rows_attributes_from_dict(df:pd.DataFrame,valdict,attributes):
         for k,v in valdict.items():
             cidx=[c==k for c in df.columns]
             df.loc[list(l),cidx]=v 
+
+
+def raise_on_nan(df, columns, what):
+    """Raises if any of the given columns holds a NaN.
+
+    Used after template mapping, where a NaN atom index means an atom the
+    mapping could not place.  The checks this replaces combined the columns
+    with ``and`` from ``True``, so they fired only when every column had a NaN.
+
+    Args:
+        df (pandas.DataFrame): the interactions to check
+        columns (list): column names, e.g. ['ai', 'aj']
+        what (str): what is being checked, for the message
+
+    Raises:
+        ValueError: naming the columns that hold NaNs and how many rows each
+    """
+    bad = {a: int(df[a].isnull().sum()) for a in columns if df[a].isnull().values.any()}
+    if bad:
+        msg = f'NaN atom indices in {what}: ' + ', '.join(f'{a} in {n} row(s)' for a, n in bad.items())
+        logger.error(msg)
+        raise ValueError(msg)

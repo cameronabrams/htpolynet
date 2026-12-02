@@ -95,20 +95,21 @@ class TestPairwiseSearchRefusesRingClosing(unittest.TestCase):
         cc.state.current_radius = 0.5
         return cc, TC
 
-    def test_it_warns_and_forms_nothing(self):
+    def test_it_skips_and_forms_nothing(self):
+        # a debug line, not a warning: the ring cure forms these bonds
         cc, TC = self.searcher([cyclotrimerize()])
-        with self.assertLogs(LOG, level='WARNING') as cm:
+        with self.assertLogs(LOG, level='DEBUG') as cm:
             bdf = cc._searchbonds(TC, [cyclotrimerize()], {})
         text = '\n'.join(cm.output)
         self.assertIn('closes a ring among 3 reactants', text)
-        self.assertIn('skipping it', text)
+        self.assertIn('the pairwise search skips it', text)
         self.assertTrue(bdf.empty)
 
     def test_a_pairwise_reaction_in_the_same_list_is_not_skipped(self):
         # only the ring-closing one is named; the other is searched as usual, which
         # here finds nothing because the fake system holds a single atom
         cc, TC = self.searcher([etherify(), cyclotrimerize()])
-        with self.assertLogs(LOG, level='WARNING') as cm:
+        with self.assertLogs(LOG, level='DEBUG') as cm:
             cc._searchbonds(TC, [etherify(), cyclotrimerize()],
                             {'BPA': FakeMol('BPA'), 'TAZ': FakeMol('TAZ')})
         text = '\n'.join(cm.output)

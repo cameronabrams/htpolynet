@@ -1673,7 +1673,11 @@ Coverage as of the last measurement: **38.8%** overall.
   that disable dragging via the `:316` guard, so the documented defaults would
   turn on a stage ladder the code turns off. (`relax.increment` was the same
   kind of mismatch and is now fixed in the code's favor: it defaults to the
-  documented 0.08. `relax.nstages: 6` is still declared and never read.)
+  documented 0.08.) Since the 2026-12-02 audit the schema text is correct for
+  these keys: `nstages` sets the stage count when `increment` is 0, `drag.kb`
+  is used, and both `cutoff_pad`s are documented as unused -- applying the
+  0.2 nm pad they declare would change every build's cutoffs, which is a
+  decision, not a fix. The user-guide tables still need the pass below.
   Undocumented entirely:
   `drag.trigger_distance`, `drag.kb`, `drag.nstages`, `drag.cutoff_pad`,
   `relax.nstages`, `relax.cutoff_pad`, the whole `CURE.output` block,

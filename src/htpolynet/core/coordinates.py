@@ -618,7 +618,7 @@ class Coordinates:
                 d.bondIdx = d.index + 1
             if 'nBonds' in self.metadat:
                 self.metadat['nBonds'] = len(self.mol2_bonds)
-            self.bondlist = Bondlist.fromDataFrame(self.mol2_bonds)
+            self.mol2_bondlist = Bondlist.fromDataFrame(self.mol2_bonds)
 
     def write_gro(self, filename, grotitle=''):
         """Writes coordinates and, if present, velocities to a GROMACS-format coordinate file.

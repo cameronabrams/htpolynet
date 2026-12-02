@@ -98,7 +98,9 @@ def _build_run_cmd(config_file, run_args):
         parts += ['-diag', run_args['diag']]
     if run_args.get('restart'):
         parts.append('-restart')
-    if run_args.get('loglevel', 'info') != 'info':
+    # always written: `run` defaults to debug and gen-slurm-script to info, so
+    # omitting "the default" used to drop an explicit --loglevel info
+    if run_args.get('loglevel'):
         parts += ['--loglevel', run_args['loglevel']]
     if run_args.get('force_parameterization'):
         parts.append('--force-parameterization')

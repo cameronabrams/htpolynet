@@ -31,7 +31,7 @@ from ..cure.triplesearch import (_mic, bonds_by_atom, candidate_triples, drop_th
                                  reactive_sites, residue_map, ring_threading_bonds,
                                  rings_threaded_by, select_disjoint, site_name_maps)
 from ..geometry.ring import Ring
-from ..external.gromacs import mdp_modify
+from ..external.gromacs import mdp_modify, stage_nsteps
 from ..repair.topology_surgery import neutralize_touched_fragments
 
 logger = logging.getLogger(__name__)
@@ -123,7 +123,7 @@ class RingController:
         'settle': [{'ensemble': 'min'},
                    {'ensemble': 'nvt', 'temperature': 300, 'nsteps': 2500}],
         'equilibrate': {'ensemble': 'npt', 'temperature': 300, 'pressure': 1,
-                        'nsteps': 50000, 'repeat': 0},
+                        'ps': 100, 'repeat': 0},
         'closure': {'nstages': 8, 'target': 0.15, 'kb': 300000.0, 'max_accept': 0.30,
                     'equilibration': [{'ensemble': 'min'},
                                       {'ensemble': 'nvt', 'temperature': 600, 'nsteps': 1000}]},
@@ -589,7 +589,7 @@ class RingController:
         """Equilibrates the system at the end of an iteration, as CURE does.
 
         Identical in shape and in defaults to ``CURE.equilibrate``: NPT at 300 K and
-        1 bar for 50000 steps of 2 fs, once per iteration, after :meth:`relax`.  It runs
+        1 bar for 100 ps, once per iteration, after :meth:`relax`.  It runs
         through the same :meth:`TopoCoord.equilibrate` that the pairwise cure uses, so
         it picks up the plain ``npt.mdp`` with its constraints and 2 fs step, the box
         log, and the density series, rather than reimplementing any of that.
@@ -692,7 +692,7 @@ class RingController:
             if ensemble != 'min':
                 mods = {'ref_t': stage.get('temperature', 300),
                         'gen-temp': stage.get('temperature', 300),
-                        'gen-vel': 'yes', 'nsteps': stage.get('nsteps', 1000)}
+                        'gen-vel': 'yes', 'nsteps': stage_nsteps(stage, f'{mdp}.mdp', default=1000)}
                 if ensemble == 'npt':
                     mods['ref_p'] = stage.get('pressure', 1)
                 mdp_modify(f'{mdp}.mdp', mods)

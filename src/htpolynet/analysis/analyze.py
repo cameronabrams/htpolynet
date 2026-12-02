@@ -31,18 +31,20 @@ class Analyze:
         for p,v in self.default_params.items():
             self.params[p]=indict.get(p,v)
         for p,v in indict.items():
-            if not p in self.allowed_keys:
-                if strict:
-                    logger.info(f'Ignoring directive \'{p}\' in yaml input file')
+            if not p in self.allowed_keys and strict:
+                # this used to say "Ignoring" at INFO and then keep the key anyway
+                logger.warning(f'Ignoring unknown directive \'{p}\' in the analyze config '
+                               f'(known: {", ".join(self.allowed_keys)})')
+                continue
             if p in self.default_params:
-                logger.info(f'Overwriting default {p} value')
+                logger.debug(f'Overwriting default {p} value')
             self.params[p]=v
         self.console_output=None
 
     def do(self,**gromacs_dict):
         """Handles executing the analysis."""
         p=self.params
-        print(p)
+        logger.debug(f'analyze stage {p}')
         for rk in self.required_keys:
             assert rk in p, f'Error: no {rk} value found'
         # logger.info(f'do {p}')
@@ -237,7 +239,7 @@ def analyze(args):
         args (argparse.Namespace): command-line arguments
     """
     setup_logging(args.loglevel, no_banner=args.no_banner)
-    ess='y' if len(args.proj)==0 else 'ies'
+    ess='y' if len(args.proj)==1 else 'ies'
     ogromacs={}
     if args.ocfg:
         ocfg=Configuration.read(args.ocfg)

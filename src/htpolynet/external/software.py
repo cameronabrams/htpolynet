@@ -26,7 +26,7 @@ git_commit = 'unknown'
 
 # Gromacs state — updated by sw_setup() and set_gmx_preferences()
 gmx = 'gmx'
-gmx_options = '-quiet'
+gmx_options = '-quiet -nobackup'
 mdrun = f'{gmx} mdrun'
 mdrun_single_molecule = f'{gmx} mdrun'
 
@@ -193,7 +193,9 @@ def set_gmx_preferences(gromacs_dict={}):
     logger.debug(f'gromacs_dict {gromacs_dict}')
     if gromacs_dict:
         gmx=gromacs_dict.get('gmx','gmx')
-        gmx_options=gromacs_dict.get('gmx_options','-quiet')
+        # postsim and analyze configs, and their docs, have always spelled this
+        # `options`; it was read as nothing, so -nobackup never reached gmx there
+        gmx_options=gromacs_dict.get('gmx_options',gromacs_dict.get('options','-quiet -nobackup'))
         mdrun=gromacs_dict.get('mdrun',_mdrun_cmd(f'{gmx} {gmx_options} mdrun'))
         mdrun_single_molecule=gromacs_dict.get('mdrun_single_molecule',_mdrun_cmd(f'{gmx} {gmx_options} mdrun'))
         logger.debug(f'{gmx}, {gmx_options}, {mdrun}')

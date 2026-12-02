@@ -22,7 +22,7 @@ from ..core.molecule import MoleculeDict
 from ..core.topocoord import TopoCoord, BTRC
 from ..cure.reaction import ReactionList
 from ..cure.reaction import is_ring_closing, reaction_stage
-from ..external.gromacs import gmx_energy_trace, gromacs_distance, mdp_modify
+from ..external.gromacs import gmx_energy_trace, gromacs_distance, mdp_modify, stage_nsteps
 from ..utils import checkpoint as cp
 from ..utils.stringthings import my_logger
 
@@ -197,6 +197,31 @@ def rank_bond_candidates(bdf,reaction_counts=None):
     ranked=ranked.sort_values(['_nrx','r'],ascending=[False,True],ignore_index=True)
     return ranked.drop(columns=['_nrx']).reset_index(drop=True)
 
+
+def attenuation_stage_count(d, maxL, mode):
+    """Returns how many stages a drag or relax ladder runs.
+
+    ``increment`` sets it when positive, as ``int(maxL/increment)``; otherwise
+    ``nstages`` does.  ``nstages`` used to be read only as dragging's on-switch,
+    so a drag block with ``nstages`` and no ``increment`` divided by zero.
+
+    Args:
+        d (dict): the drag or relax block
+        maxL (float): the longest bond to attenuate, nm
+        mode (str): 'drag' or 'relax', for the message
+
+    Returns:
+        int: stage count; 0 when every bond is shorter than one increment
+
+    Raises:
+        ValueError: when neither ``increment`` nor ``nstages`` is positive
+    """
+    if d.get('increment', 0.0) > 0.0:
+        return int(maxL / d['increment'])
+    if d.get('nstages', 0) > 0:
+        return int(d['nstages'])
+    raise ValueError(f'CURE.{mode}: set a positive increment or nstages')
+
 class cure_step(Enum):
     """Enumerated CURE step
     """
@@ -303,7 +328,7 @@ class CureController:
         },
         'drag': {
             'limit': 0.0,
-            'kb': 300000.0, # kJ/mol/nm
+            'kb': 300000.0, # kJ/mol/nm^2
             'trigger_distance': 0.0,
             'nstages': 0,
             'increment': 0.0,
@@ -323,7 +348,7 @@ class CureController:
         'equilibrate': {
             'temperature': 300,
             'pressure': 1,
-            'nsteps': 50000,
+            'ps': 100,  # not nsteps: a default nsteps would override a user's ps
             'ensemble': 'npt'
         },
         'gromacs': {
@@ -355,7 +380,7 @@ class CureController:
         self.bias_side_checked=False
         self.dragging_enabled=False
         d=self.dicts['drag']
-        if (d['nstages']>0 or d['increment']>0.0) and d['limit']>0.0:
+        if (d['nstages']>0 or d['increment']>0.0) and d['limit']>0.0:  # see attenuation_stage_count
             self.dragging_enabled=True
 
     def bond_floor(self,bond_target,bond_limit):
@@ -446,6 +471,30 @@ class CureController:
         if finished:
             st.step=cure_step.cap_bondsearch
         return finished
+
+    def shortfall(self):
+        """Says why the cure stopped short of its target, or returns None if it did not.
+
+        A cure ends when it reaches ``desired_conversion``, when a bond search finds
+        nothing even at the largest radius, or at ``max_iterations``.  The last two
+        used to end it with no message at all, so a build that asked for 0.95 and got
+        0.60 finished and exited 0 looking like any other.
+
+        Returns:
+            str | None: a one-line explanation, or None if the target was reached
+        """
+        st=self.state
+        if st.cum_nxlinkbonds>=st.desired_nxlinkbonds:
+            return None
+        target=st.desired_nxlinkbonds/st.max_nxlinkbonds if st.max_nxlinkbonds else 0.0
+        got=f'{st.cum_nxlinkbonds} of {st.desired_nxlinkbonds} bonds, conversion {self._curr_conversion():.3f} against a target of {target:.3f}'
+        if self.search_failed:
+            return (f'The cure stopped short of its target ({got}): iteration {st.iter}\'s bond search found no '
+                    f'eligible bond even at its largest radius ({st.current_radius:.2f} nm). '
+                    f'Check the reactions and stoichiometry, or lower CURE.controls.desired_conversion.')
+        return (f'The cure stopped short of its target ({got}): it reached '
+                f'CURE.controls.max_iterations ({self.dicts["controls"]["max_iterations"]}). '
+                f'Raise max_iterations or max_conversion_per_iteration to go further.')
 
     def _curr_conversion(self):
         """Returns current conversion expressed as a fraction of the maximum number of possible bonds.
@@ -538,6 +587,7 @@ class CureController:
             self.state.step=cure_step.cure_drag if self.dragging_enabled else cure_step.cure_update
         else:
             self.search_failed=True
+            logger.info(f'Iteration {self.state.iter}: no eligible bond at radius {self.state.current_radius:.2f} nm; the cure ends here')
             ''' declare intention to proceed to bond capping '''
             self.state.step=cure_step.cap_bondsearch
         self.state._to_yaml()
@@ -779,7 +829,7 @@ class CureController:
         logger.info(f'Step "{str(self.state.step)}" initiated on {nbdf.shape[0]} distance{ess} (max {maxL:.3f} nm)')
         roptions=[self.dicts['gromacs']['rdefault'],maxL]
         if mode=='drag':
-            TC.add_restraints(nbdf,typ=6)
+            TC.add_restraints(nbdf,typ=6,kb=d['kb'])  # kb used to be ignored for the hardcoded 300000
             logger.info('     Stage  Max-distance (nm)')
         else:
             pdf['current_lengths']=pdf['initial_distance'].copy()
@@ -794,11 +844,12 @@ class CureController:
             pfs.checkout(pfs.Dirs.mdp_file(impfx))
             mdp_mods_dict={'rvdw':rcommon,'rcoulomb':rcommon,'rlist':rcommon}
             if ensemble!='min':
-                mdp_mods_dict.update({'gen-temp':stg_dict['temperature'],'ref_t':stg_dict['temperature'],'gen-vel':'yes','nsteps':stg_dict['nsteps']})
+                mdp_mods_dict.update({'gen-temp':stg_dict['temperature'],'ref_t':stg_dict['temperature'],'gen-vel':'yes',
+                                      'nsteps':stage_nsteps(stg_dict,f'{impfx}.mdp')})
             if ensemble=='npt':
                 mdp_mods_dict['ref_p']=stg_dict['pressure']
             mdp_modify(f'{impfx}.mdp',mdp_mods_dict,add_if_missing=(ensemble!='min'))
-        this_nstages=int(maxL/d['increment'])
+        this_nstages=attenuation_stage_count(d,maxL,mode)
         this_firststage=self.state.current_stage[mode]
         # Varshney's criterion is measured across the whole relax window, so a
         # build resuming mid-ladder cannot report it -- the window it would
@@ -984,7 +1035,7 @@ class CureController:
             logger.warning(f'completion_bias ranks candidates on the B-side residue, but the A side is the more functional one here ({int(a.max())} reactive sites vs {int(b.max())}). The bias will complete B-side residues, which is probably not what was intended; declare the crosslinker as the second reactant to bias toward it.')
 
     # TODO: move to searchbonds.by; split into make_candidates() and apply_filters()
-    def _searchbonds(self,TC:TopoCoord,RL:ReactionList,MD:MoleculeDict,stage=reaction_stage.cure,abs_max=0,apply_probabilities=False,reentry=False):
+    def _searchbonds(self,TC:TopoCoord,RL:ReactionList,MD:MoleculeDict,stage=reaction_stage.cure,abs_max=-1,apply_probabilities=False,reentry=False):
         """Manages the search for bonds.
 
         Args:
@@ -992,7 +1043,7 @@ class CureController:
             RL (ReactionList): list of all reactions
             MD (MoleculeDict): dictionary of all molecular templates
             stage (reaction_stage): which reaction stage, defaults to reaction_stage.cure, other choice is reaction_stage.cap
-            abs_max (int): upper limit to number of new bonds allowed, defaults to 0, signifying no limit
+            abs_max (int): most new bonds a cure search may return; negative means no limit, defaults to -1
             apply_probabilities (bool): if true, bond probabilities are applied, defaults to False
             reentry (bool): if true, existing linkcell data stored on disk is used, defaults to False
 
@@ -1011,14 +1062,14 @@ class CureController:
         # 1-2, 2-3, 3-1) cannot be served by this search, which treats every bond of
         # every reaction as an independent pairwise candidate.  Forming those bonds
         # one at a time, in separate iterations, would not build the ring -- it would
-        # build three unrelated bonds whose template context never matches.  Skip them
-        # loudly; the multi-body search owes them (see ROADMAP).
+        # build three unrelated bonds whose template context never matches.  Skip them;
+        # the ring cure forms them (Runtime.do_ring_cure), so this is not a warning --
+        # it used to say "No bonds will be formed" every iteration of a mixed cure.
         ring_closing=[x for x in Rlist if is_ring_closing(x)]
         if ring_closing:
             for R in ring_closing:
-                logger.warning(f'Reaction "{R.name}" closes a ring among {len(R.reactants)} reactants; '
-                               f'the pairwise bond search cannot form it and is skipping it. '
-                               f'No bonds will be formed for this reaction.')
+                logger.debug(f'Reaction "{R.name}" closes a ring among {len(R.reactants)} reactants; '
+                             f'the pairwise search skips it and the ring cure forms it')
             Rlist=[x for x in Rlist if x not in ring_closing]
         logger.debug(f'reactioncount {len(Rlist)} atomscount {raset.shape[0]}')
         for R in Rlist:
@@ -1067,7 +1118,7 @@ class CureController:
                     idf=idf[(idf['ri']!=idf['rj'])&(idf['mi']!=idf['mj'])].copy()
                     logger.debug(f'Examining {idf.shape[0]} bond-candidates of order {order}')
                     if idf.shape[0]>0:
-                        ess='' if idf.shape[0]!=1 else 's'
+                        ess='' if idf.shape[0]==1 else 's'
                         bondtestoutcomes={k:0 for k in BTRC}
                         p=Pool(processes=ncpu)
                         idf_split=[idf.iloc[s] for s in np.array_split(np.arange(len(idf)),ncpu)]
@@ -1082,7 +1133,7 @@ class CureController:
                         # gromacs_distance(idf,gro,new_column_name='r') # use "gmx distance" to very quickly get all lengths
                         logger.debug(f'{idf.shape[0]} bond-candidate length{ess} avg/min/max: {idf["r"].mean():0.3f}/{idf["r"].min():0.3f}/{idf["r"].max():0.3f}')
                         idf=idf[idf['r']<self.state.current_radius].copy().reset_index(drop=True)
-                        ess='' if idf.shape[0]!=1 else 's'
+                        ess='' if idf.shape[0]==1 else 's'
                         logger.debug(f'{idf.shape[0]} bond-candidate{ess} with lengths below {self.state.current_radius} nm')
                         p=Pool(processes=ncpu)
                         idf_split=[idf.iloc[s] for s in np.array_split(np.arange(len(idf)),ncpu)]
@@ -1172,7 +1223,8 @@ class CureController:
             ''' apply the stated limit '''
             if abs_max>-1:
                 if abs_max<bdf.shape[0]:
-                    bdf=bdf.loc[:abs_max].copy().reset_index(drop=True)
+                    # .loc[:abs_max] is label-inclusive and kept abs_max+1 bonds
+                    bdf=bdf.iloc[:abs_max].copy().reset_index(drop=True)
                     logger.debug(f'Limiting to {bdf.shape[0]} allowed bonds')
             logger.debug('Final bonds:')
             for ln in bdf.to_string().split('\n'):

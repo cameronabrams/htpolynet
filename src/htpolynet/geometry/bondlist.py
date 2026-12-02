@@ -32,7 +32,7 @@ class Bondlist:
         Raises:
             Exception: if no column 'ai' or 'aj' in df
         """
-        if not 'ai' in df.columns and not 'aj' in df.columns:
+        if not 'ai' in df.columns or not 'aj' in df.columns:
             raise Exception('Bondlist expects a dataframe with columns "ai" and "aj".')
         assert df['ai'].dtype==int
         assert df['aj'].dtype==int

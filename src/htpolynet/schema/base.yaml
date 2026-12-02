@@ -284,24 +284,25 @@ attributes:
     type: dict
     text: >
       The initial densification of the fresh system.  Specify exactly one of
-      `initial_density` or `initial_boxsize`; supplying both, or neither, is
-      an error.
+      `initial_density` or `initial_boxsize`; supplying both is an error,
+      and supplying neither packs at 200 kg/m^3.
     attributes:
       - name: initial_density
         type: float
+        required: false       # PRESENCE IS MEANINGFUL -- see initial_boxsize
         text: >
           Density in kg/m^3 at which molecules are placed randomly into the
-          box to make the initial coordinates.
-        default: 200.0
+          box to make the initial coordinates.  Used as 200 when neither this
+          nor `initial_boxsize` is given.
       - name: initial_boxsize
         type: list
         required: false       # PRESENCE IS MEANINGFUL -- see below
         text: >
           Explicit initial box dimensions in nm, as an alternative to
-          `initial_density`.  Declared `required: false` so ycleptic omits it
-          entirely when the user does: `core/runtime.py:955` asserts that
-          exactly one of this and `initial_density` is *present*, so an
-          injected empty list would fail that assertion on every build.
+          `initial_density`.  Neither key has a schema default, so ycleptic
+          leaves each out unless the user writes it: `Runtime` tells which
+          one was given by presence.  A schema default on `initial_density`
+          once made every boxsize-only config fail as "both given".
       - name: aspect_ratio
         type: list
         list_defaults: replace
@@ -570,30 +571,38 @@ attributes:
           - name: trigger_distance
             type: float
             text: >
-              Pair separation in nm above which dragging is performed at all.
-              0.0 disables dragging.
+              An iteration drags only if some pair is farther apart than this,
+              in nm; 0.0 drags every iteration.  It does not switch dragging
+              on or off: a positive `limit`, with a positive `increment` or
+              `nstages`, does.
             default: 0.0
           - name: limit
             type: float
-            text: Distance in nm to which pairs are dragged.
+            text: >
+              Distance in nm to which pairs are dragged.  0.0 (the default)
+              disables dragging.
             default: 0.0
           - name: increment
             type: float
             text: >
               Minimum amount in nm by which the target distance is decreased
-              per stage; with `limit`, this sets the stage count.
+              per stage; when positive it sets the stage count, as the longest
+              pair distance divided by it.
             default: 0.0
           - name: nstages
             type: int
-            text: Explicit stage count, as an alternative to deriving one from `increment`.
+            text: Stage count, used when `increment` is 0.
             default: 0
           - name: kb
             type: float
-            text: Spring constant of the restraint, in kJ/mol/nm.
+            text: Spring constant of the restraint, in kJ/mol/nm^2.
             default: 300000.0
           - name: cutoff_pad
             type: float
-            text: Padding in nm added to the nonbonded cutoffs during dragging.
+            text: >
+              Not used: the nonbonded cutoffs are the larger of
+              `CURE.gromacs.rdefault` and the longest pair distance, with no pad.
+              Kept so existing configs still validate.
             default: 0.2
           - name: equilibration
             type: list
@@ -628,13 +637,13 @@ attributes:
                 text: Pressure in bar, assigned to `ref_p`.
               - name: nsteps
                 type: int
-                text: Duration in timesteps.
+                text: Duration in timesteps; wins over `ps`.
               - name: ps
                 type: float
-                text: Duration in picoseconds.  Supply this or `nsteps`.
+                text: Duration in picoseconds, used when `nsteps` is not set.
               - name: repeat
                 type: int
-                text: Times to repeat this simulation in series; 0 runs it once.
+                text: Not used in cure stages; a nonzero value is ignored with a warning.
                 default: 0
 
       - name: relax
@@ -647,17 +656,22 @@ attributes:
           - name: increment
             type: float
             text: >
-              Minimum amount in nm by which `b0` is decreased per stage; this
-              sets the stage count.  Not 0.0: `_distance_attenuation` divides
-              by it with no guard.
+              Minimum amount in nm by which `b0` is decreased per stage; when
+              positive it sets the stage count, as the longest new bond divided
+              by it.
             default: 0.08
           - name: nstages
             type: int
-            text: Explicit stage count, as an alternative to deriving one from `increment`.
+            text: >
+              Stage count, used only when `increment` is 0; with the default
+              increment this has no effect.
             default: 6
           - name: cutoff_pad
             type: float
-            text: Padding in nm added to the nonbonded cutoffs during relaxation.
+            text: >
+              Not used: the nonbonded cutoffs are the largest of
+              `CURE.gromacs.rdefault`, the longest new bond and the longest new 1-4
+              distance, with no pad.  Kept so existing configs still validate.
             default: 0.2
           - name: equilibration
             type: list
@@ -700,11 +714,14 @@ attributes:
             default: 1
           - name: nsteps
             type: int
-            text: Duration in timesteps.
-            default: 50000
+            text: >
+              Duration in timesteps.  Wins over `ps` when both are set.  No default,
+              so that a `ps` given alone is honored; a schema default here once
+              silently overrode every user's `ps`.
           - name: ps
             type: float
-            text: Duration in picoseconds.  Supply this or `nsteps`.
+            text: Duration in picoseconds, used when `nsteps` is not set.
+            default: 100
           - name: repeat
             type: int
             text: Times to repeat this simulation in series; 0 runs it once.
@@ -963,15 +980,15 @@ attributes:
           - name: nsteps
             type: int
             text: >
-              Duration in timesteps.  50000 of the 2 fs step is 100 ps, matching CURE.
-              Whether 100 ps is the right number has never been measured for either
-              route; see ROADMAP.md.
-            default: 50000
+              Duration in timesteps.  Wins over `ps` when both are set; no default,
+              so that a `ps` given alone is honored.
           - name: ps
             type: float
             text: >
-              Duration in picoseconds.  `nsteps` wins when both are set, and it has a
-              default, so this takes effect only if `nsteps` is set to 0.
+              Duration in picoseconds, used when `nsteps` is not set.  100 ps matches
+              CURE.  Whether 100 ps is the right number has never been measured for
+              either route; see ROADMAP.md.
+            default: 100
           - name: repeat
             type: int
             text: Times to repeat this simulation in series; 0 runs it once.

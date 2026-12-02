@@ -70,6 +70,47 @@ def _nonempty_directives(dirlist):
         amts.append(any(ta))
     return any(amts)
 
+DEFAULT_INITIAL_DENSITY = 200.0  # kg/m^3, when neither initial_density nor initial_boxsize is given
+
+
+def initial_box_size(densification_dict, mass_kg):
+    """Returns the initial box side lengths in nm from the densification block.
+
+    Exactly one of ``initial_boxsize`` and ``initial_density`` may be given;
+    with neither, the box is sized at DEFAULT_INITIAL_DENSITY.
+
+    Args:
+        densification_dict (dict): the config's densification block
+        mass_kg (callable): returns the system mass in kg; called only when the
+            box is sized from a density
+
+    Returns:
+        numpy.ndarray: three box side lengths in nm
+
+    Raises:
+        ValueError: if both keys are given, or aspect_ratio does not start with 1
+    """
+    if 'initial_boxsize' in densification_dict and 'initial_density' in densification_dict:
+        raise ValueError('densification: give initial_boxsize or initial_density, not both')
+    if 'initial_boxsize' in densification_dict:
+        box = np.asarray(densification_dict['initial_boxsize'], dtype=float)
+        if box.size == 1:
+            box = np.repeat(box.reshape(1), 3)
+        if box.size != 3:
+            raise ValueError(f'densification: initial_boxsize must be 1 or 3 numbers, not {densification_dict["initial_boxsize"]}')
+        return box
+    density = densification_dict.get('initial_density', DEFAULT_INITIAL_DENSITY)
+    m = mass_kg()
+    ar = np.asarray(densification_dict.get('aspect_ratio', [1., 1., 1.]), dtype=float)
+    if ar[0] != 1.:
+        raise ValueError(f'densification: aspect_ratio must have 3 elements, the first 1, not {list(ar)}')
+    L0_nm = (m / density / (ar[1] * ar[2]))**(1. / 3.) * 1.e9
+    logger.info(f'Initial density: {density} kg/m^3')
+    logger.info(f'Total mass: {m:.3e} kg')
+    logger.info(f'Box aspect ratio: {" x ".join([str(x) for x in ar])}')
+    return np.array([L0_nm, L0_nm, L0_nm]) * ar
+
+
 class Runtime:
     """ Runtime class manages all aspects of a system build using HTPolyNet.
     """
@@ -84,7 +125,7 @@ class Runtime:
             'charge_method': 'gas'
         },
         'densification': {
-            'initial_density': 200.0,  # kg/m3
+            # no initial_density: its presence means "the user gave it"; see initial_box_size
             'aspect_ratio': np.array([1.0,1.0,1.0]),
             'equilibration': [
                 { 'ensemble': 'min' },
@@ -558,6 +599,9 @@ class Runtime:
             cure_finished=cc.is_cured()
             if not cure_finished:
                 cure_finished=cc.next_iter()
+        short=cc.shortfall()
+        if short:
+            logger.warning(short)
         cc.check_iterations_vs_functionality(TC,RL,MD)
         ''' perform capping if necessary '''
         my_logger(f'Capping begins',logger.info)
@@ -1383,24 +1427,7 @@ class Runtime:
         """
         densification_dict=self.cfg.densification
         TC=self.TopoCoord
-        dspec=['initial_density' in densification_dict,'initial_boxsize' in densification_dict]
-        # logger.debug(f'{dspec} {any(dspec)} {not all(dspec)}')
-        assert any(dspec),'Neither "initial_boxsize" nor "initial_density" are specfied'
-        assert not all(dspec),'Cannot specify both "initial_boxsize" and "initial_density"'
-        if 'initial_boxsize' in densification_dict:
-            boxsize=densification_dict['initial_boxsize']
-        else:
-            mass_kg=TC.Topology.total_mass(units='SI')
-            V0_m3=mass_kg/densification_dict['initial_density']
-            ar=densification_dict.get('aspect_ratio',np.array([1.,1.,1.]))
-            assert ar[0]==1.,f'Error: parameter aspect_ratio must be a 3-element-list with first element 1'
-            ar_yx=ar[1]*ar[2]
-            L0_m=(V0_m3/ar_yx)**(1./3.)
-            L0_nm=L0_m*1.e9
-            boxsize=np.array([L0_nm,L0_nm,L0_nm])*ar
-            logger.info(f'Initial density: {densification_dict["initial_density"]} kg/m^3')
-            logger.info(f'Total mass: {mass_kg:.3e} kg')
-            logger.info(f'Box aspect ratio: {" x ".join([str(x) for x in ar])}')
+        boxsize=initial_box_size(densification_dict,lambda: TC.Topology.total_mass(units='SI'))
         logger.info(f'Initial box side lengths: {boxsize[0]:.3f} nm x {boxsize[1]:.3f} nm x {boxsize[2]:.3f} nm')
 
         clist=[cc for cc in self.cfg.initial_composition if 'count' in cc]
@@ -1534,11 +1561,12 @@ class Runtime:
         timestep = float(mdp_get(f'{mdp_pfx}.mdp', 'dt'))
         cycle_segments = anneal_dict.get('cycle_segments', [])
         temps = [str(r['T']) for r in cycle_segments]
-        durations = [r.get('ps', 0) for r in cycle_segments]
+        durations = [float(r.get('ps', 0)) for r in cycle_segments]
         if not any(durations):
-            durations = ['{:.2f}'.format(r.get('nsteps', 0) * timestep) for r in cycle_segments]
+            # these were formatted as strings, so sum() below raised TypeError
+            durations = [round(r.get('nsteps', 0) * timestep, 2) for r in cycle_segments]
             if not any(durations):
-                raise Exception(f'No "ps" or "nsteps" found.')
+                raise ValueError('postcure anneal: its cycle_segments give neither "ps" nor "nsteps"')
         cycle_duration = sum(durations)
         total_duration = cycle_duration*ncycles
         nsteps = int(total_duration / timestep)

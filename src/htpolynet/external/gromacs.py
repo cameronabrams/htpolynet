@@ -59,10 +59,10 @@ def insert_molecules(composition,boxSize,outName,inputs_dir='.',**kwargs):
                     numadded=int(tokens[1])
                     break
             if numadded!=num:
-                msg=f'{sw.gmx} insert-molecules did not add enough {name}.\nOnly {numadded} out of {num} were placed.\nIncrease your initial boxsize or lower your initial density.'
-                for l in msg.split('\n'):
-                    logger.debug(l)
-                raise Exception('need bigger box')
+                msg=(f'{sw.gmx} insert-molecules placed only {numadded} of {num} {name}: lower '
+                     f'densification.initial_density or enlarge initial_boxsize')
+                logger.error(msg)
+                raise RuntimeError(msg)  # the user used to see only "need bigger box"
 
 _DYNAMICAL_INTEGRATORS_ = ('md', 'md-vv', 'md-vv-avek', 'sd', 'bd')
 """GROMACS integrators that do dynamics; the rest (steep, cg, l-bfgs, nm, tpi, ...) do not."""
@@ -233,6 +233,35 @@ def seeded_mdp(mdp_filename, seeded_filename):
         for k, v in d.items():
             f.write(f'{k} = {v}\n')
     return seeded_filename
+
+
+def stage_nsteps(stage, mdp_filename, default=None):
+    """Returns a stage record's duration in timesteps, from ``nsteps`` or ``ps``.
+
+    The cure's drag, relax and ring-cure stage records are documented as taking
+    either; the drag/relax ladder read ``nsteps`` only, so a ``ps``-only stage
+    raised KeyError there, and the ring cure silently ran 1000 steps instead.
+
+    Args:
+        stage (dict): the stage record
+        mdp_filename (str): the stage's mdp, whose ``dt`` converts ``ps``
+        default (int | None): steps when neither is given; None makes that an error
+
+    Returns:
+        int: number of timesteps
+
+    Raises:
+        ValueError: when neither is given and there is no default
+    """
+    if stage.get('repeat'):
+        logger.warning(f'{stage.get("ensemble")} stage: repeat={stage["repeat"]} is ignored in cure stages')
+    if stage.get('nsteps'):
+        return int(stage['nsteps'])
+    if stage.get('ps'):
+        return int(round(float(stage['ps']) / float(mdp_get(mdp_filename, 'dt'))))
+    if default is None:
+        raise ValueError(f'{stage.get("ensemble")} stage gives neither nsteps nor ps')
+    return default
 
 
 def report_lincs_warnings(logfile):

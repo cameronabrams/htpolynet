@@ -280,8 +280,12 @@ def _add_analysis_args(p):
     p.add_argument('--no-banner',default=False,action='store_true',help='suppress the startup banner')
     p.add_argument('--loglevel',type=str,default='info',help='log level for the diagnostic file (debug|info)')
 
-def cli():
-    """Command-line interface."""
+def _build_parser():
+    """Builds the argument parser for every subcommand.
+
+    Returns:
+        argparse.ArgumentParser: the top-level parser
+    """
     l = pfs.lib_setup()
     example_names = l.get_example_names()
     example_ids = [x.split('-')[0] for x in example_names]
@@ -362,5 +366,10 @@ def cli():
     _add_analysis_args(cp['postsim'])
     _add_analysis_args(cp['analyze'])
 
-    args = parser.parse_args()
+    return parser
+
+
+def cli():
+    """Command-line interface."""
+    args = _build_parser().parse_args()
     args.func(args)

@@ -257,22 +257,29 @@ def mwbxl(G:nx.Graph,crosslinker='GMA',monomer='STY'):
         monomer (str): name of monomer, defaults to 'STY'
 
     Returns:
-        pd.DataFrame: a dataframe of 'n' and 'count'
+        pd.DataFrame: a dataframe of 'n' and 'counts', for n from 0 to the longest bridge
+
+    Raises:
+        ValueError: if the graph has no molecule named ``crosslinker``
     """
+    if not any(d.get('molecule_name')==crosslinker for _,d in G.nodes(data=True)):
+        names=sorted({d.get('molecule_name') for _,d in G.nodes(data=True)})
+        raise ValueError(f'mwbxl: no {crosslinker} in this graph (it holds {", ".join(map(str,names))}); '
+                         f'the crosslinker name is hardcoded for example 2')
     xG=G.copy()
     # traverse edges and label hetero/homo participants
     for n in xG.nodes():
         xG.nodes[n]['neighbor_count']=0
+        xG.nodes[n]['monomer_type']='homo'
     for u,v in xG.edges():
         n,m=xG.nodes[u],xG.nodes[v]
         n['neighbor_count']+=1
         m['neighbor_count']+=1
+        # one hetero neighbor makes a monomer hetero; a homo edge must not undo it,
+        # as it did when the label was whichever edge came last
         if n['molecule_name']!=m['molecule_name']:
             n['monomer_type']='hetero'
             m['monomer_type']='hetero'
-        else:
-            n['monomer_type']='homo'
-            m['monomer_type']='homo'
     wipe_us=[]
     for n in xG.nodes():
         if xG.nodes[n]['molecule_name']==crosslinker:
@@ -292,7 +299,8 @@ def mwbxl(G:nx.Graph,crosslinker='GMA',monomer='STY'):
             chaintype.append('isolated')
         elif nhetero==1:
             if len(c)==1:
-                node=list(xG.nodes.values())[0]
+                # this component's one node; it used to read the whole graph's first
+                node=xG.nodes[next(iter(c))]
                 if node['neighbor_count']==1:
                     chaintype.append('dangling')
                 elif node['neighbor_count']==2:
@@ -308,10 +316,12 @@ def mwbxl(G:nx.Graph,crosslinker='GMA',monomer='STY'):
                 mwhist[len(c)]=0
             mwhist[len(c)]+=1
             nb+=1
-    maxlen=max(list(mwhist.keys()))
+    if not mwhist:
+        return pd.DataFrame({'n':[],'counts':[]})
+    maxlen=max(mwhist)
     mw=[]
     counts=[]
-    for n in range(maxlen):
+    for n in range(maxlen+1):  # range(maxlen) dropped the longest bridges
         cnt=mwhist.get(n,0)
         mw.append(n)
         counts.append(cnt)

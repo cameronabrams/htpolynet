@@ -14,6 +14,7 @@ import networkx as nx
 import numpy as np
 import pandas as pd
 
+from ..utils.dataframetools import raise_on_nan
 from ..core import projectfilesystem as pfs
 from ..core.bondtemplate import BondTemplate, ReactionBond
 from ..core.coordinates import Coordinates
@@ -185,14 +186,15 @@ class TopoCoord:
         assert type(idx_to_delete) == list
         return idx_to_delete
 
-    def add_restraints(self, pairdf, typ=6):
+    def add_restraints(self, pairdf, typ=6, kb=300000.):
         """Adds bonds of type typ to the topology from the dataframe pairdf.
 
         Args:
             pairdf (pandas.DataFrame): dataframe with ai, aj, initial-distance columns
             typ (int): bond type to add, defaults to 6 (non-topological restraint)
+            kb (float): spring constant, kJ/mol/nm^2, defaults to 300000
         """
-        self.Topology.add_restraints(pairdf, typ=typ)
+        self.Topology.add_restraints(pairdf, typ=typ, kb=kb)
 
     def delete_atoms(self, atomlist):
         """Deletes atoms from both the Topology and Coordinates instances.
@@ -382,12 +384,7 @@ class TopoCoord:
             self.Topology.D['angles'] = pd.concat((d, inst_angles), ignore_index=True)
             # hard check for any nan's in any atom index attribute in any angle
             d = self.Topology.D['angles']
-            check = True
-            for a in ['ai', 'aj', 'ak']:
-                check = check and d[a].isnull().values.any()
-            if check:
-                logger.error('NAN in angles')
-                raise ValueError('NAN in angles')
+            raise_on_nan(d, ['ai', 'aj', 'ak'], 'angles')
 
             # logger.debug(f'Template dihedrals:')
             # for ln in temp_dihedrals.to_string().split('\n'):
@@ -410,19 +407,9 @@ class TopoCoord:
             self.Topology.D['dihedrals'] = pd.concat((d, inst_dihedrals), ignore_index=True)
             # hard check for no nans
             d = self.Topology.D['dihedrals']
-            check = True
-            for a in ['ai','aj','ak','al']:
-                check = check and d[a].isnull().values.any()
-            if check:
-                logger.error('NAN in dihedrals')
-                raise ValueError('NAN in dihedrals')
+            raise_on_nan(d, ['ai','aj','ak','al'], 'dihedrals')
             d = self.Topology.D['pairs']
-            check = True
-            for a in ['ai','aj']:
-                check = check and d[a].isnull().values.any()
-            if check:
-                logger.error('NAN in pairs premapping')
-                raise ValueError('NAN in pairs premapping')
+            raise_on_nan(d, ['ai','aj'], 'pairs premapping')
 
             # Map pair atoms.  As with angles/dihedrals, a pair entry that
             # references a template atom without a system counterpart (an
@@ -440,12 +427,7 @@ class TopoCoord:
             self.Topology.D['pairs'] = pd.concat((d,temp_pairs),ignore_index=True)
             d = self.Topology.D['pairs']
             # check AGAIN for nans
-            check = True
-            for a in ['ai','aj']:
-                check = check and d[a].isnull().values.any()
-            if check:
-                logger.error('NAN in pairs post mapping')
-                raise ValueError('NAN in pairs post mapping')
+            raise_on_nan(d, ['ai','aj'], 'pairs post mapping')
             # return temp_pairs
         mapped_inst_atoms = list(set(mapped_inst_atoms))
         logger.debug(f'System overcharge after mapping: {self.Topology.total_charge():.4f}')
@@ -2094,7 +2076,7 @@ class TopoCoord:
                     l1idx=associates[sarg[0]][0]
                     l2idx=associates[sarg[1]][0]
                     l1name=self.get_gro_attribute_by_attributes('atomName',{'globalIdx':l1idx})
-                    l2name=self.get_gro_attribute_by_attributes('atomName',{'globalIdx':l1idx})
+                    l2name=self.get_gro_attribute_by_attributes('atomName',{'globalIdx':l2idx})
                     logger.debug(f'ncc {ncc}: Atoms {l1name} and {l2name} are the selected ligands of stereocenter {name}')
                     p1=self.get_R(l1idx)
                     p2=self.get_R(l2idx)
@@ -2113,14 +2095,16 @@ class TopoCoord:
                     assert len(other_idx)==2
                     double_size=len(cc[the_idx_of_the_double])
                     joint_size=sum([len(cc[x]) for x in other_idx])
-                    logger.debug(f'ncc {ncc}: Size of UG with two ligands: {double_size}; side of union of UGs with one ligand each: {joint_size}')
+                    logger.debug(f'ncc {ncc}: Size of UG with two ligands: {double_size}; size of union of UGs with one ligand each: {joint_size}')
                     if joint_size<double_size:
                         l1idx=associates[other_idx[0]][0]
                         l2idx=associates[other_idx[1]][0]
                         gidx=list(cc[other_idx[0]])+list(cc[other_idx[1]])
                     else:
+                        # l2idx was never set here, so the axis used whatever l2idx a
+                        # previous stereocenter left behind, or raised NameError
                         l1idx=associates[the_idx_of_the_double][0]
-                        l1idx=associates[the_idx_of_the_double][1]
+                        l2idx=associates[the_idx_of_the_double][1]
                         gidx=list(cc[the_idx_of_the_double])
                     l1name=self.get_gro_attribute_by_attributes('atomName',{'globalIdx':l1idx})
                     l2name=self.get_gro_attribute_by_attributes('atomName',{'globalIdx':l2idx})
@@ -2150,10 +2134,12 @@ class TopoCoord:
                         M.translate(-O).rotate_axis(180.0,ax).translate(O)
                         self.Coordinates.homog_trans(M,indices=gidx)
                     else:
-                        logger.debug(f'Arrangment of unconnected ligand groups at stereocenter {idx} does not permit rotation.')
-                    pass
-                elif ncc==4:
-                    logger.debug(f'Cannot flip at stereocenter {idx}.')
+                        logger.warning(f'Stereocenter {name} ({idx}): its ligand groups split 3+1, which '
+                                       f'this rotation cannot invert; that stereocenter is left as it was')
+                elif ncc==1:
+                    # was `elif ncc==4`, a duplicate of the first branch, so it never ran
+                    logger.warning(f'Stereocenter {name} ({idx}): all its ligands are in one ring system, '
+                                   f'which this rotation cannot invert; that stereocenter is left as it was')
 
 
 def find_template(BT:BondTemplate,moldict):

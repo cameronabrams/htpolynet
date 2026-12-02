@@ -330,7 +330,7 @@ class TestConfigurationReadYAML(unittest.TestCase):
         c = Configuration.read(p)
         for attr in ('gromacs', 'densification', 'precure', 'postcure', 'cure', 'ambertools'):
             self.assertTrue(getattr(c, attr), f'{attr} should be populated from the schema')
-        self.assertAlmostEqual(c.densification['initial_density'], 200.0)
+        self.assertNotIn('initial_density', c.densification)  # Runtime falls back to 200
         self.assertEqual(c.ambertools['charge_method'], 'gas')
 
     def test_presence_sensitive_keys_are_not_injected(self):
@@ -344,6 +344,7 @@ class TestConfigurationReadYAML(unittest.TestCase):
         _write_yaml(p, MINIMAL_DATA)
         c = Configuration.read(p)
         self.assertNotIn('initial_boxsize', c.densification)
+        self.assertNotIn('initial_density', c.densification)
         self.assertNotIn('reactive_atoms', c.constituents['MOL'])
         self.assertNotIn('rename_atoms', c.constituents['MOL'])
         self.assertEqual(c.resolve_type_discrepancies, [])
@@ -597,7 +598,8 @@ class TestSchemaMatchesPythonDefaults(unittest.TestCase):
                 if k in schema:
                     self.assertEqual(schema[k], v, f'{section}.{k}')
 
-    def test_densification_initial_density_agrees(self):
+    def test_densification_initial_density_has_no_default_anywhere(self):
+        """Its presence means the user gave it; see runtime.initial_box_size."""
         from htpolynet.core.runtime import Runtime
-        self.assertEqual(self._section('densification')['initial_density'],
-                         Runtime.runtime_defaults['densification']['initial_density'])
+        self.assertNotIn('initial_density', self._section('densification'))
+        self.assertNotIn('initial_density', Runtime.runtime_defaults['densification'])

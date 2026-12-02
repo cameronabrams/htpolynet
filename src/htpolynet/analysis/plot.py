@@ -1014,7 +1014,7 @@ def post_plots(args):
             mdf.append(postsim_density_evolution(p))
     if mdf:
         multi_trace(mdf,xnames=['time(ps)']*len(mdf),ynames=['Density']*len(mdf),labels=args.proj,ylabel='Density [kg/m$^3$]',outfile='anneal-equil-density.png')
-        logger.info('-'.join(phasenames)+'-density.png created.')
+        logger.info('anneal-equil-density.png created.')
         m=[]
         for d in mdf:
             seg=d.iloc[int(0.9*d.shape[0]):]

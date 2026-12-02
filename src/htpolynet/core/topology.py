@@ -791,14 +791,13 @@ class Topology:
                     data = [len(self.D['mol2_bonds']), ai, aj, '1']  # assume single bond; order is str dtype
                     bonddict = {k: [v] for k, v in zip(['bondIdx', 'ai', 'aj', 'order'], data)}
                     self.D['mol2_bonds'] = pd.concat((self.D['mol2_bonds'], pd.DataFrame(bonddict)),    ignore_index=True)
-                # remove this pair from pairs if it's in there (it won't be)
-                if idx in pmi:
-                    logger.debug(f'Warning: new bond {ai}-{aj} was evidently in the [ pairs ]!')
+                # a bonded pair is no longer a 1-4 pair; this tested the atom-TYPE
+                # tuple against the pairs' atom-index index, so it never fired
+                if (ai, aj) in pmi:
                     d = self.D['pairs']
-                    indexes_to_drop = d[(d.ai.isin(idx)) & (d.aj.isin(idx))].index
-                    logger.debug(f'Dropping [ pair ]:\n{d[indexes_to_drop].to_string()}')
-                    indexes_to_keep = set(range(d.shape[0])) - set(indexes_to_drop)
-                    self.D['pairs'] = d.take(list(indexes_to_keep)).reset_index(drop=True)
+                    drop = (d.ai == ai) & (d.aj == aj)
+                    logger.debug(f'new bond {ai}-{aj} was a [ pairs ] entry; dropping it')
+                    self.D['pairs'] = d[~drop].reset_index(drop=True)
             else:
                 ''' 
                 if it is, do nothing; it will be templated; if mol2_bonds are present (usually
