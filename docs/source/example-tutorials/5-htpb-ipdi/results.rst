@@ -103,23 +103,23 @@ Measured on the full-size build whose logs appear on the :ref:`run page <htpb_ru
    * - Residue
      - Residues
      - Atom count
-     - Atoms per residue (mean)
+     - Atoms per residue
    * - ``IPD``
      - 250
      - 9025
-     - 36.1
+     - 36.10 (mean; 36–38)
    * - ``OB``
      - 100
      - 1000
-     - 10.00
+     - 10
    * - ``TB``
      - 9600
      - 95900
-     - 9.99
+     - 9.99 (mean; 9–10)
    * - ``TBO``
      - 500
      - 5525
-     - 11.05
+     - 11.05 (mean; 11–12)
    * - **Total**
      - **10450**
      - **111450**

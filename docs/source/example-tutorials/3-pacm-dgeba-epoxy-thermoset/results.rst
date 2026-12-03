@@ -104,11 +104,11 @@ Measured on the full-size build from the :ref:`run page <pde_run>`: 111200 atoms
    * - ``DGE``
      - 1600
      - 81440
-     - 50
+     - 50.90 (mean; 49–51)
    * - ``PAC``
      - 800
      - 29760
-     - 37
+     - 37.20 (mean; 37–40)
    * - **Total**
      - **2400**
      - **111200**

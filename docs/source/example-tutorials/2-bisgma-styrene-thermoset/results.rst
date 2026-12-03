@@ -125,7 +125,7 @@ Measured on the bccsweep-20261116 rep-0 build: 63238 atoms in 3000 residues, 661
    * - ``STY``
      - 1200
      - 19297
-     - 16
+     - 16.08 (mean; 16–17)
    * - ``BPA``
      - 600
      - 18600
@@ -133,7 +133,7 @@ Measured on the bccsweep-20261116 rep-0 build: 63238 atoms in 3000 residues, 661
    * - ``HIE``
      - 1200
      - 25341
-     - 21
+     - 21.12 (mean; 21–22)
    * - **Total**
      - **3000**
      - **63238**
