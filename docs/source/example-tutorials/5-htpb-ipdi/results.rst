@@ -119,17 +119,18 @@ The end-of-run profile (in ``console.log`` and
 ``proj-0/profile.json``) shows where the wall time went.  In a
 typical HTPB/IPDI run:
 
-* ``setup`` is comparatively brief (~30 seconds) given the large
-  number of templates — conformer generation is the dominant cost,
-  not antechamber, because the small HTPB sub-units parameterize
-  quickly.
-* ``densification`` and ``precure`` together consume ~3 hours.  The
-  long initial-densification (25 NPT repeats) is the dominant
-  precure cost.
-* ``cure`` dominates the total at ~75 % of wall-clock.  The
-  per-iteration breakdown above shows the late-iteration cost growth
-  vividly — iteration 15 alone is more than half the total cure
-  time.
+* ``setup`` is comparatively brief (39 s on the measured run, which
+  took every template from a prebuilt parameterization cache; a first
+  run also spends ``antechamber`` time on the 35 templates).
+* ``densification`` and ``precure`` together consume about 3 hours
+  (2h31m37.9s + 31m02.1s).  The long initial densification (50 NPT
+  repeats plus one ``converge`` extension) is the dominant cost.
+* ``cure`` dominates the total at 86 % of wall-clock (20h38m56.2s of
+  23h56m21.9s, on one V100 GPU plus 16 CPU cores of Drexel's Picotte
+  cluster).  The per-iteration breakdown on the :ref:`run page
+  <htpb_run>` shows the late-iteration cost growth vividly — the last
+  9 of 22 iterations take 69 % of the cure time, and iteration 21
+  alone takes 2h57m40.2s.
 * ``capping`` and ``postcure`` are short by comparison.
 
 A useful tuning experiment: rerun with

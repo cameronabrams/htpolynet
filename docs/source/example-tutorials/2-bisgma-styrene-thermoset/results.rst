@@ -105,3 +105,8 @@ by stage.  In a build like this the ``setup`` stage is non-trivial
 because of all the chain-expansion templates that have to be
 parameterized through AmberTools; expect ``antechamber`` and ``tleap``
 to take a meaningful share of total wall time alongside ``gmx-mdrun``.
+In the full-size build recorded on the :ref:`run page <bgs_run>`, whose
+parameters came from a cache, the CURE stage took 2h35m05.2s of the
+2h57m37.6s total, and ``gmx-mdrun`` accounted for 63.3% of wall time
+(one V100 GPU plus 16 CPU cores on Drexel's Picotte cluster; a laptop
+will be much slower).

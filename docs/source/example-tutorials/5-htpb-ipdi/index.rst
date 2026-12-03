@@ -29,16 +29,19 @@ examples:
   2 × 250 = 500 isocyanates.
 
 This is the largest depot example by atom count (~111,000 atoms after
-build) and by wall-clock time (cure alone takes roughly 10 hours on a
-single CPU + GPU).  A full run is meaningful as an overnight job
-rather than an interactive demo.
+build) and by wall-clock time: the full build took 23h56m21.9s, cure
+alone 20h38m56.2s, on one V100 GPU plus 16 CPU cores on a node of
+Drexel's Picotte cluster, and a laptop will be much slower.  A full
+run is meaningful as a day-long batch job rather than an interactive
+demo.
 
 .. note::
 
    The configuration was enlarged in November 2026 for showcasing the analysis: it
-   has 5 times the monomers of the earlier one.  Recorded output, timings and
-   measured values on these pages are from the earlier, smaller builds until they are
-   re-recorded from builds at the new size.
+   has 5 times the monomers of the earlier one.  The logs, timings and iteration
+   counts on these pages are from a build at the new size.  The figures and the
+   residue census on the :ref:`results page <htpb_results>` are still from the
+   earlier, smaller build until they are re-recorded.
 
 .. toctree::
    :maxdepth: 2

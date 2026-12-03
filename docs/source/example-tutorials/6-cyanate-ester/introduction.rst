@@ -52,10 +52,10 @@ filter is applied.
 What you'll see in the build
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The reference build closes 234 triazine rings in 21 ring-cure iterations, consuming
-702 of the 720 cyanate groups (conversion 0.975).  On one V100 GPU with 16 CPU cores
-the whole build takes an hour, 55 minutes of it in the ring cure; with every ``mdrun``
-offload turned off it takes 2 h 18 min.
+The reference build closes 1868 triazine rings in 23 ring-cure iterations, consuming
+5604 of the 5760 cyanate groups (conversion 0.973).  The whole build took 24 h 35 min,
+24 h 04 min of it in the ring cure, on one V100 GPU plus 16 CPU cores of a node on
+Drexel's Picotte cluster; a laptop will be much slower.
 
 The remaining pages walk through the monomer SMILES, the cure reaction, the YAML in
 full, and what to look for in the diagnostic log and plots.

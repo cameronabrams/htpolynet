@@ -26,9 +26,12 @@ amines.  Compared to :ref:`example 2 <bgs_tutorial>`, the new wrinkles are:
 .. note::
 
    The configuration was enlarged in November 2026 for showcasing the analysis: it
-   doubles the box side, 8 times the monomers of the earlier one.  Recorded output, timings and
-   measured values on these pages are from the earlier, smaller builds until they are
-   re-recorded from builds at the new size.
+   doubles the box side, 8 times the monomers of the earlier one (1600 DGEBA and
+   800 PACM).  The logs, counts and timings on the :ref:`run page <pde_run>` are from a
+   build at the new size, which took 12 h 46 min on one cluster node (Drexel's Picotte)
+   with one V100 GPU and 16 CPU cores; a laptop will be much slower.  The figures on
+   the results page and the post-build output are still from the earlier, smaller
+   builds until they are re-recorded.
 
 .. toctree::
    :maxdepth: 2

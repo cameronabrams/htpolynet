@@ -37,9 +37,13 @@ Two things set it apart from the earlier examples:
 .. note::
 
    The configuration was enlarged in November 2026 for showcasing the analysis: it
-   doubles the box side, 8 times the monomers of the earlier one.  Recorded output, timings and
-   measured values on these pages are from the earlier, smaller builds until they are
-   re-recorded from builds at the new size.
+   doubles the box side, 8 times the monomers of the earlier one (2880 BDC instead of
+   360).  The build log excerpts, the ring-cure iteration table and the run profile on
+   these pages are from a reference build at the new size, which took 24 h 35 min on
+   one V100 GPU plus 16 CPU cores of a node on Drexel's Picotte cluster; a laptop will
+   be much slower.  The figures, the network table on the results page and the measured properties on the
+   postsim page are still from the earlier 360-monomer builds until they are
+   re-recorded.
 
 .. toctree::
    :maxdepth: 2

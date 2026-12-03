@@ -164,5 +164,6 @@ times scale accordingly — expect each Tg ladder (91 temperatures ×
 100 ps each = 9.1 ns) to take several hours on a single GPU,
 and the deformation runs to take a few minutes each.  A useful
 exercise is to compare wall-clock to the build itself: the postsim
-suite is a small fraction (1-2 hours) of the ~12 hours the build
-takes.
+suite is a small fraction (1-2 hours) of the 23h56m21.9s the build
+took on one V100 GPU plus 16 CPU cores of a node on Drexel's Picotte
+cluster (a laptop will be much slower).

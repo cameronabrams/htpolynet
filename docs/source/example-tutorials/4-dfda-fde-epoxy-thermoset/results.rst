@@ -118,30 +118,57 @@ C–N bonds, plus 20 cap-stage re-closures):
 Profile
 ^^^^^^^
 
-From a representative run:
+From the build recorded on the :ref:`run page <dfe_run>`, on one V100
+GPU plus 16 CPU cores of a cluster node (Drexel's Picotte):
 
 .. code-block:: text
 
+   Total wall time: 5h51m19.9s
+
    Stage                                                   wall      subprocess
    ------------------------------------------------------------------------------
-   setup                                                 1.84 s            0 ms
-   initialization                                        4.17 s          1.42 s
-   densification                                        4m52.2s         4m51.8s
-   precure                                              2m25.6s         2m25.2s
-   cure                                                33m21.6s            0 ms
-     capping                                             1m07s          1m00s
-   postcure                                             1m17.2s         1m16.8s
-   final                                                 3.55 s            0 s
+   setup                                                 2.08 s            0 ms
+   initialization                                       1m21.6s          3.72 s
+   densification                                       18m07.2s        18m05.1s
+   precure                                              5m10.2s         5m09.0s
+   cure                                              5h20m59.5s            0 ms
+     iter-1                                            10m56.2s         5m48.3s
+     iter-2                                            14m04.7s         6m13.1s
+     iter-3                                            13m10.7s         5m51.7s
+     ...
+     iter-21                                            7m05.6s         4m59.7s
+     iter-22                                            7m35.0s         5m23.1s
+     iter-23                                           14m03.3s         9m51.5s
+     iter-24                                           14m13.2s        10m14.2s
+     iter-25                                           13m16.4s         9m23.4s
+     iter-26                                           17m51.1s        12m02.6s
+     iter-27                                           17m52.1s        12m13.6s
+     iter-28                                           17m48.1s        12m08.3s
+     iter-29                                           13m07.0s         9m07.9s
+     capping                                            8m02.1s         3m18.8s
+   postcure                                             3m25.5s         3m24.8s
+   final                                                2m13.7s            0 ms
+   ------------------------------------------------------------------------------
 
-Total: ~42 minutes on 24 cores — about the same as the PACM/DGEBA
-system (~1 hour for a similar number of bonds) and much shorter than
-the HTPB/IPDI system (~3h45m).  Densification is longer than its
-``ps: 300`` implies because the stage repeats until the density
-settles.  As with the other amine-cure examples,
-``gmx-mdrun`` dominates subprocess time; ``setup`` is fast
-because the diamine + diepoxide have only a few
-parameterization templates compared to the procession-built
-HTPB chains.
+   Subprocess time aggregated by kind:
+     gmx-mdrun               3h27m45.8s   ( 59.1% of wall)
+     gmx-grompp                19m01.2s   (  5.4% of wall)
+     gmx-energy                 13.11 s   (  0.1% of wall)
+     gmx-insert-molecules        3.72 s   (  0.0% of wall)
+     total                   3h47m03.8s   ( 64.6% of wall)
+
+Total: about 5 hours 51 minutes, of which the 29 CURE iterations and
+capping take 5h21m; a laptop will be much slower.  On the same node
+the PACM/DGEBA system of :ref:`example 3 <pde_tutorial>`, with the
+same 3200 possible bonds, took 12h46m, and the HTPB/IPDI system about
+24 hours.  Densification is longer than its ``ps: 300`` implies
+because the stage repeats until the density settles (four extensions
+here).  ``gmx-mdrun`` dominates subprocess time.  Iterations 23 to 29
+cost nearly twice the earlier ones because each adds a ``cure_drag``
+stage, and every iteration's wall time exceeds its subprocess time by
+the bond search and topology updates ``htpolynet`` does itself.
+``setup`` took 2 s here only because every template came from the
+cache; a first run parameterizes all 19.
 
 Try it
 ^^^^^^

@@ -41,7 +41,7 @@ FDE is written as the real diepoxide, and its ``activate`` key has
 The mapping onto example 3 is direct: FDE.{C1,C2,C3,C4,O1,O2}
 corresponds to DGE.{C1,C2,C3,C4,O1,O2}; DFA.{N1,N2} corresponds to
 PAC.{N1,N2}.  The downstream behavior — reaction expansion, the
-16-diastereomer pool for FDE, the cap reaction generated from
+diastereomer pool for FDE, the cap reaction generated from
 ``activate`` — also carries over.
 
 Two small differences from example 3 worth noting:
@@ -62,17 +62,17 @@ For the same reasons spelled out in
 :ref:`example 3 <pde_configuration>`, the 2 cure reactions in the YAML,
 plus the cap reaction ``htpolynet`` generates from ``activate``, expand
 into 4 + 8 = 12 cure templates plus 2 cap templates.
-Together with the 16 FDE diastereomers and the canonical DFA, the
-diagnostic log at the start of a run will report something close to:
+Together with the two monomers, that is 16 templates; FDE's one
+declared stereocenter, mirrored onto C4 by ``symmetry_equivalent_atoms``,
+adds 3 more FDE diastereomers, for 19 in all.  The diagnostic log at
+the start of the run reports:
 
 .. code-block:: text
 
-   INFO> Templates in proj-0/molecules/parameterized
-   INFO> N molecules detected in 4-dfda-fde-epoxy-thermoset.yaml
-   INFO>                       explicit: ...
-   INFO>     implied by stereochemistry: ...
-   INFO>            implied by symmetry: ...
-
-(Exact counts will appear when you run the build.)
+   INFO> *********** Templates in proj-0/molecules/parameterized ***********
+   INFO> 19 molecules detected in 4-dfda-fde-epoxy-thermoset.yaml
+   INFO>                       explicit: 5
+   INFO>     implied by stereochemistry: 3
+   INFO>            implied by symmetry: 11
 
 Now we can turn to actually :ref:`running the build <dfe_run>`.

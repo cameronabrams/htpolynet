@@ -79,17 +79,26 @@ Profile
 ^^^^^^^
 
 The end-of-run profile (in ``console.log`` and
-``proj-0/profile.json``) shows where the wall time went.  In a typical
-DGEBA/PACM run, expect:
+``proj-0/profile.json``) shows where the wall time went.  For the
+full-size build recorded on the :ref:`run page <pde_run>` (12 h 46 min
+in all, on one V100 GPU plus 16 CPU cores of a Picotte cluster node):
 
-* ``setup`` (parameterization of 22 templates) consumes a meaningful
-  share — antechamber + tleap dominate this stage;
-* ``cure`` iterations themselves are dominated by ``gmx-mdrun`` for the
-  per-iteration relax + equilibrate cascades;
-* ``capping`` is fast (a single iteration over the leftover oxiranes).
+* ``setup`` took 2 s, because all 22 templates came from the
+  parameterization cache; on a first run, antechamber + tleap
+  parameterizing the 22 templates dominate this stage;
+* ``densification`` took 30 min and ``precure`` 8.5 min;
+* ``cure`` took 11 h 56 min over 36 iterations, about 12 to 38 min each; across
+  the whole build ``gmx-mdrun`` accounts for 59.2 % of the wall time
+  and ``gmx-grompp`` for 6.0 %;
+* ``capping`` (a single pass over the 160 leftover oxiranes) took
+  12.4 min, about as long as one mid-cure iteration, and ``postcure``
+  6.3 min.
+
+A laptop will be much slower.
 
 Comparing ``profile.json`` between a run with
 ``CURE.controls.min_bonds_per_iteration: 1`` and the default
 ``min_bonds_per_iteration: 10`` is a useful way to see how the knob
 trades iteration count for batch size (the iteration counts measured
-on this system are tabulated in :ref:`pde_run`).
+on an earlier, smaller build of this system are tabulated in
+:ref:`pde_run`).

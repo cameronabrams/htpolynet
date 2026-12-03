@@ -3,10 +3,13 @@
 Results
 -------
 
-The numbers and figures on this page come from the reference build of the 2.15.0
-configuration: htpolynet at commit ``6ca6406``, run through the container on one V100
-GPU with 16 CPU cores.  A second build of the same configuration with every ``mdrun``
-offload turned off is quoted alongside where the two differ.
+The run profile on this page comes from the reference build at the current size,
+2880 BDC, run through the container on one V100 GPU plus 16 CPU cores of a node on
+Drexel's Picotte cluster; a laptop will be much slower.  The figures and the network
+table are still from the earlier, 360-monomer reference build of the 2.15.0
+configuration (htpolynet at commit ``6ca6406``, same hardware), with a second build of
+that configuration with every ``mdrun`` offload turned off quoted alongside where the
+two differ.
 
 The standard final-results bundle is in ``proj-0/systems/final-results/``:
 
@@ -61,6 +64,8 @@ Before and after
 The network
 ^^^^^^^^^^^
 
+From the earlier 360-monomer builds:
+
 .. list-table::
    :header-rows: 1
    :widths: 40 30 30
@@ -104,43 +109,40 @@ were offered again in later iterations.
 Profile
 ^^^^^^^
 
-The end-of-run profile (in ``console.log`` and ``proj-0/profile.json``):
+The end-of-run profile of the current-size reference build (in ``console.log`` and
+``proj-0/profile.json``), on one V100 GPU plus 16 CPU cores of a node on Drexel's
+Picotte cluster; a laptop will be much slower:
 
 .. list-table::
    :header-rows: 1
-   :widths: 40 30 30
+   :widths: 50 50
 
    * - Stage
-     - GPU build
-     - CPU build
+     - Wall time
    * - setup
-     - 6.9 s
-     - 6.7 s
+     - 190 ms
    * - initialization
-     - 8.0 s
-     - 8.7 s
+     - 2m11.5s
    * - densification
-     - 2m16s
-     - 6m44s
+     - 16m09.9s
    * - precure
-     - 1m01s
-     - 5m10s
+     - 6m14.5s
    * - ring-cure
-     - 55m33s
-     - 2h02m43s
+     - 24h04m03.2s
    * - postcure
-     - 38 s
-     - 2m57s
+     - 3m51.1s
    * - final
-     - 22 s
-     - 24 s
+     - 2m59.6s
    * - **total**
-     - **1h00m05s**
-     - **2h18m13s**
+     - **24h35m29.8s**
 
-The ring cure is 92 % of the GPU build.  ``gmx mdrun`` accounts for about half of the
-GPU build's wall time and three quarters of the CPU build's; the rest of the ring cure
-is the triple search, the threading checks and the topology updates.
+Setup is short here because both templates were reused from the parameterization
+library; a first run parameterizes them with ``bcc`` charges, which takes longer.
+
+The ring cure is 98 % of the build.  ``gmx mdrun`` accounts for only 14.5 % of the
+build's wall time (3h33m48s), and all subprocesses together for 15.5 %; of the ring
+cure's 24h04m, 20h42m is spent outside any subprocess, in the triple search, the
+threading checks and the topology updates.
 
 The next page covers the same kind of postsim + analyze workflow documented for
 :ref:`tutorial 3 <pde_postsim>`.

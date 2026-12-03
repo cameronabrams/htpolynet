@@ -58,10 +58,12 @@ We present here a series of tutorials to help illustrate usage of ``htpolynet``.
    Through htpolynet 2.17 the examples used Gasteiger charges
    (``charge_method: gas``), which are fast but are not designed to reproduce
    RESP.  On example 6 the switch raised the density at 300 K by about 1.1 %
-   and Young's modulus by about 20 %, and did not change *T*:sub:`g`.  **The
-   results recorded on these pages, and their timings, are still from the
-   Gasteiger builds** and will be re-recorded; expect your own densities and
-   moduli to come out higher.  ``gas`` remains ``htpolynet``'s default for a
+   and Young's modulus by about 20 %, and did not change *T*:sub:`g`.  The run logs,
+   counts and timings on the pages for examples 2-6 are from AM1-BCC builds at
+   the current sizes; **some figures and tables, and the post-simulation
+   results, are still from the earlier Gasteiger builds**, and each example's
+   index page says which.  Expect your own densities and moduli to come out
+   higher than those.  Since htpolynet 2.20, ``bcc`` is also the default for a
    configuration that does not set ``charge_method``.  A parameterization
    already in your library is reused only if it was made with the same
    ``charge_method``; see :ref:`the ambertools directive <configuration_run>`.

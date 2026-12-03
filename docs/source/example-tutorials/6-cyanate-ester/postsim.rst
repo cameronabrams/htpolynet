@@ -101,9 +101,9 @@ Run it:
 
     $ htpolynet postsim -cfg postsim.yaml -ocfg 6-cyanate-ester.yaml -proj proj-0
 
-The numbers below come from the GPU reference build described on the
-:ref:`results page <badcy_results>`, run on the earlier 300-600 K ladders, heating
-first.  Each of those ladders was 61 rungs of 100 ps, about 6 ns,
+The numbers below come from the earlier 360-monomer GPU reference build (12600
+atoms) described on the :ref:`results page <badcy_results>`, run on the earlier
+300-600 K ladders, heating first.  Each of those ladders was 61 rungs of 100 ps, about 6 ns,
 and the whole post-build sequence took 30 minutes on one V100.  The moduli come from a
 separate set of pulls on the same structure, described below.
 
@@ -237,7 +237,7 @@ that anisotropy.  Fitted beyond about 4 % strain the slope falls -- 2.2 GPa to 5
 error bar with a biased number.
 
 Shorter pulls cannot resolve *E* at all.  The reference build's first postsim run used
-10 ps pulls, reaching 1 % strain, and on a box of 13662 atoms the pressure fluctuates by
+10 ps pulls, reaching 1 % strain, and on a box of 12600 atoms the pressure fluctuates by
 several hundred bar -- more than the stress a 1 % strain produces.  Fitted to 2 %, one
 pull scattered by 80 %; to 3 %, by 30 %.
 
@@ -268,6 +268,7 @@ This network is at 97.5 % cyanate conversion, built by the reaction that cures t
 real material.  Its 18 unreacted groups are intact -O-C#N end groups, which is what an
 incompletely cured BADCy contains, so nothing about its composition is an artifact of
 the model.  What remains model-dependent is the usual list for any simulated thermoset:
-the GAFF force field (with ``gas`` charges in the builds recorded here), a box of 360 monomers, a cure protocol whose
+the GAFF force field (with ``gas`` charges in the builds recorded here), a box of 360
+monomers (2880, with ``bcc`` charges, in the current configuration), a cure protocol whose
 MD between iterations is far shorter than a real cure schedule, and properties measured
 at simulation rates.

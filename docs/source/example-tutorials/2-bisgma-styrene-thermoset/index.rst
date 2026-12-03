@@ -15,9 +15,11 @@ initial liquid is drawn from a racemic pool of 16 diastereomers.
 .. note::
 
    The configuration was enlarged in November 2026 for showcasing the analysis: it
-   doubles the box side, 8 times the monomers of the earlier one.  Recorded output, timings and
-   measured values on these pages are from the earlier, smaller builds until they are
-   re-recorded from builds at the new size.
+   doubles the box side, 8 times the monomers of the earlier one.  The log excerpts, counts
+   and timings on the :ref:`run page <bgs_run>` are from a build at the new size, which took
+   about 3 hours on one V100 GPU plus 16 CPU cores of a node on Drexel's Picotte cluster; a
+   laptop will be much slower.  The figures on the results page are still from the earlier,
+   smaller build until they are re-recorded.
 
 .. toctree::
    :maxdepth: 2

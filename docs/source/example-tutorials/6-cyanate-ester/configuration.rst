@@ -34,7 +34,14 @@ the ``ring_cure`` block, which takes the place of ``CURE``.
   ring.  0.97 is in the range a fully post-cured BADCy reaches.
 * ``closure.nstages`` -- how many restraint stages pull each candidate triple shut.
 
-Everything else is left at its default.  Two defaults are worth knowing about:
+Everything else is left at its default.  Three defaults are worth knowing about:
+
+* ``min_ring_fraction_per_iteration`` (0.0167) sets the floor below which an iteration
+  widens its search by ``radial_increment``, as a fraction of the rings the whole
+  system could form.  At 2880 monomers that is 32 rings.  A fixed count does not grow
+  with the box: at a floor of 4 this box finds more rings than that at every
+  iteration, so the search never widens past 0.5 nm and the cure stalls at about 0.75,
+  short of the macrocycles it needs.
 
 * ``reject_threaded_rings`` and ``reject_new_threading`` are both on.  The first
   declines a ring that would close around an existing bond; the second declines a
@@ -67,6 +74,6 @@ Two templates: the monomer ``BDC`` and the trimer ``BDC3``.  At setup the log re
    INFO>            implied by symmetry: 0
    ...
    INFO> Generated 2 molecule templates
-   INFO> Initial composition is BDC 360
+   INFO> Initial composition is BDC 2880
 
 Next is :ref:`actually running the build <badcy_run>`.

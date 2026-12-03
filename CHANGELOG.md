@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Example tutorials 2-6: the run logs, molecule and bond counts, densification,
+  cure-iteration and run-profile tables, and timings are re-recorded from
+  full-size AM1-BCC builds of the current configurations (one V100 GPU plus 16 CPU
+  cores per build; 3 to 25 hours each).  Figures, the residue census tables and
+  the post-simulation results are still from the earlier, smaller builds, and each
+  example's index page says so.
+
 ## [2.20.0] - 2026-12-02
 
 ### Changed

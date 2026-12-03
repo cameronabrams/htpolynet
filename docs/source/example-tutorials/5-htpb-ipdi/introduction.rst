@@ -46,18 +46,21 @@ What you'll see in the build
 
 The build is long — both because the system is large (~111,000 atoms
 final) and because the cure step-growth runs out of nearby reactive
-pairs much faster than in the bulk-cure examples.  On a typical
-single-CPU + single-GPU run, expect:
+pairs much faster than in the bulk-cure examples.  The run measured on
+these pages took 23h56m21.9s in all, on one V100 GPU plus 16 CPU cores
+on a node of Drexel's Picotte cluster (a laptop will be much slower):
 
-* ~5-10 minutes of setup (most of which is the 30+ template
-  parameterizations during chain assembly);
-* ~1h50m of densification + precure anneal (the long HTPB chains need
-  time to pack from the low initial density, and densification runs
-  until the density settles rather than for a fixed count);
-* ~1h45m of cure (9 iterations to 95 % conversion, with the last two
-  taking ~25 minutes each as the remaining hydroxyl / isocyanate pairs
-  grow scarce);
-* ~7 minutes of postcure anneal + equilibration.
+* 39 s of setup, with every template taken from a prebuilt
+  parameterization cache; a first run also parameterizes the 35
+  templates with ``antechamber`` and takes longer;
+* about 3 hours of densification + precure anneal (2h31m37.9s and
+  31m02.1s; the long HTPB chains need time to pack from the low
+  initial density, and densification runs until the density settles
+  rather than for a fixed count);
+* 20h38m56.2s of cure (22 iterations to 95 % conversion, with each
+  of the last nine taking over an hour as the remaining hydroxyl /
+  isocyanate pairs grow scarce);
+* 8m54.8s of postcure anneal + equilibration.
 
 The :ref:`run page <htpb_run>` gives a per-iteration breakdown and
 shows where ``min_bonds_per_iteration`` and ``late_threshold`` would

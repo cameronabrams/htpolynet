@@ -27,9 +27,12 @@ examples works cleanly here too.
 .. note::
 
    The configuration was enlarged in November 2026 for showcasing the analysis: it
-   doubles the box side, 8 times the monomers of the earlier one.  Recorded output, timings and
-   measured values on these pages are from the earlier, smaller builds until they are
-   re-recorded from builds at the new size.
+   doubles the box side, 8 times the monomers of the earlier one.  The recorded output,
+   counts and run profile on these pages are from a build at the new size, which took
+   about 5 hours 51 minutes on one V100 GPU plus 16 CPU cores of a cluster node
+   (Drexel's Picotte); expect a laptop to be much slower.  The figures and the residue
+   census on the :ref:`results page <dfe_results>` are still from the earlier, smaller
+   build.
 
 .. toctree::
    :maxdepth: 2

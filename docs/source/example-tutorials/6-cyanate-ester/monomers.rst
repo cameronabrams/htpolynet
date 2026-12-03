@@ -52,8 +52,8 @@ Counting groups
 rings and 5760 new bonds.  The build does not reach full conversion -- no real cure
 does -- and the groups left over stay as intact -O-C#N end groups, which need no
 further treatment.  The diagnostic log reports the group count when the ring cure
-starts; on the earlier 360-monomer build recorded on these pages it read::
+starts; on the reference build it reads::
 
-   Ring cure begins: 720 reactive BDC group(s), (('N1', 'C1'), ('N2', 'C2')), template BDC3
+   Ring cure begins: 5760 reactive BDC group(s), (('N1', 'C1'), ('N2', 'C2')), template BDC3
 
 The next page walks through the :ref:`reaction <badcy_reactions>`.
