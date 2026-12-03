@@ -26,17 +26,27 @@ At the end of the run, ``proj-0/systems/final-results/`` contains:
    :width: 320px
 
    The cured polystyrene box rendered from ``final.viz.psf`` +
-   ``final.gro``.  The TCL helper has trimmed bonds that would
-   otherwise wrap across the periodic image, leaving each polymer
-   chain visually contiguous.
+   ``final.gro``, colored by atom name.  The TCL helper has trimmed bonds
+   that would otherwise wrap across the periodic image, leaving each
+   polymer chain visually contiguous.
+
+``summary.yaml`` for this build reports 950 bonds (conversion 0.95),
+16100 atoms in 50 molecules, the largest of them 962 atoms (6.0 % of the
+system), and a density of 974.7 kg/m³ in a 5.621 nm box.  So the 1000
+styrenes became 50 linear chains averaging 20 monomers: a polymer melt
+of short chains, not a network.
 
 Before and after
 ^^^^^^^^^^^^^^^^
 
-For a sense of how the cure transforms the dispersed liquid into a
-chain network, the figures below show one complete crosslink site
-(three connected styrenes extracted from the cured system) alongside
-the densified pre-cure box and the cured final state.  All snapshots
+For a sense of how the cure turns the liquid into chains, the figures
+below show three connected styrenes extracted from a cured system
+(from an earlier build of this example) alongside the densified pre-cure
+box and the cured final state of the build above.  The two bulk panels
+were rendered through one camera at one scale, so the box really is
+smaller after cure: 5.940 nm before, 5.621 nm after, a 15 % volume
+contraction as 950 van der Waals contacts between monomers become
+covalent bonds.  All snapshots
 use the same CPK-by-element convention — carbon gray, hydrogen-free
 heavy atoms only — so the colors in the detail panel transfer
 directly to the bulk views.  In the bulk panels the polystyrene
@@ -48,17 +58,19 @@ bonds formed during cure stand out from the phenyl side groups.
 
     * - .. figure:: pics/sty-detail.png
 
-           One complete crosslink: three styrenes bonded in a chain
-           segment via the cured ``C1``-``C2`` backbone.
+           Three styrenes bonded in a chain segment via the cured
+           ``C1``-``C2`` backbone (earlier build).
 
       - .. figure:: pics/sty-liq.png
 
-           Before cure: densified liquid of styrene monomers, no
-           inter-monomer ``C1``-``C2`` bonds yet.
+           Before cure: the densified liquid of 1000 activated
+           styrenes (18000 atoms), no inter-monomer ``C1``-``C2``
+           bonds yet.
 
       - .. figure:: pics/sty-cured.png
 
-           After cure: each chain is one connected fragment;
+           After cure: 50 chains, 16100 atoms (the 1900 fewer are the
+           two sacrificial hydrogens of each of the 950 bonds);
            periodic-image bonds trimmed for clarity.
 
 Plots from the build log
@@ -74,6 +86,25 @@ default) and from the build's ``edr`` files (``proj-0/buildtraces.png``):
 
    $ htpolynet plots diag --diags diagnostics.log
    $ htpolynet plots build --proj proj-0
+
+.. figure:: pics/cure_info.png
+   :align: center
+
+   ``cure_info.png`` from ``plots diag``: conversion against cure runtime,
+   runtime against iteration, and conversion against iteration.  The cure
+   reaches 0.95 in 11 iterations and 0.37 h, a little over half of the
+   43 min build.
+
+.. figure:: pics/buildtraces.png
+   :align: center
+
+   ``buildtraces.png`` from ``plots build``: temperature, density and
+   potential energy through the whole build, with the bond count (black)
+   on the right axis.  Densification takes the density from 300 to about
+   850 kg/m³; the two 300-600 K precure anneal cycles follow; then each of
+   the 11 cure iterations shows as a density drop and recovery as the
+   bond count steps up to 950, and the postcure anneal and NPT end near
+   975 kg/m³.
 
 A further exercise
 ^^^^^^^^^^^^^^^^^^

@@ -94,3 +94,13 @@ class TestScatterLabels(unittest.TestCase):
             ax = close.call_args[0][0].axes[0]
             self.assertEqual(ax.get_ylabel(), 'Density (kg/m$^3$)')
             self.assertTrue(os.path.exists(os.path.join(d, 'rho.png')))
+
+
+class TestHasBonds(unittest.TestCase):
+    """plots build draws the nbonds axis only for a build that formed bonds."""
+
+    def test_has_bonds(self):
+        from htpolynet.analysis.plot import _has_bonds
+        self.assertFalse(_has_bonds(pd.DataFrame({'nbonds': [0, 0, 0]})))
+        self.assertFalse(_has_bonds(pd.DataFrame({'Density': [1.0]})))
+        self.assertTrue(_has_bonds(pd.DataFrame({'nbonds': [0, 3, None]})))

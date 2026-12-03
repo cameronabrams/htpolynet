@@ -186,6 +186,11 @@ def multi_trace(dfL, xnames, ynames, labels=[], xlabel='time [ps]',ylabel='', ou
     logging.disable(logging.NOTSET)
 
 
+def _has_bonds(df):
+    """Returns True if a build-trace dataframe has an nbonds column that is ever nonzero."""
+    return 'nbonds' in df.columns and bool((df['nbonds'].fillna(0) != 0).any())
+
+
 def global_trace(df, names, outfile='plot.png', transition_times=[], markers=[], interval_labels=[], y2names=[], **kwargs):
     """Generates custom-formatted multiplots of energy-like quantities named in 'names' in the input dataframe df.
 
@@ -673,7 +678,10 @@ def build_plots(args):
     for p in args.proj:
         if trace_types:
             df, transition_times, cure_markers, interval_labels = density_evolution(p)
-            global_trace(df, trace_types, os.path.join(p, 'buildtraces.png'), transition_times=transition_times, markers=[], interval_labels=interval_labels, y2names=['nbonds', 'nbonds'], legend=True)
+            # an uncured build (example 0) has nbonds identically zero; a flat
+            # secondary axis for it reads as data, so draw it only when it is not
+            y2names = ['nbonds', 'nbonds'] if _has_bonds(df) else []
+            global_trace(df, trace_types, os.path.join(p, 'buildtraces.png'), transition_times=transition_times, markers=[], interval_labels=interval_labels, y2names=y2names, legend=True)
             df.to_csv(os.path.join(p, 'buildtraces.csv'), index=False, header=True,float_format='{:.3f}'.format)
         if any([x in plot_types for x in 'gnc']):
             G = init_molecule_graph(p)

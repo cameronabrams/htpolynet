@@ -112,7 +112,7 @@ htpolynet_trim_pbc_bonds 3.0
 # Sidecar selection macros (one per constituent class, one per instance).
 # Written when a matching .grx is available next to the .gro.  Defines
 # atomselect macros so VMD selections can be driven by chemical identity
-# (e.g. `GMA`, `DHT_125`) rather than by the building-block residue names.
+# (e.g. `mol_GMA`, `mol_DHT_125`) rather than by the building-block residue names.
 if {{[file exists {macros}]}} {{
     source {macros}
 }}
@@ -146,14 +146,23 @@ def _compress_to_ranges(ints):
     return ' '.join(parts)
 
 
+#: prefix on every constituent macro; see write_macros_file
+MACRO_PREFIX = 'mol_'
+
+
 def write_macros_file(grx, macros_path):
     """Read a .grx and emit a TCL file of VMD atomselect macros.
 
     For each unique value in the grx ``molecule_name`` column, writes a
-    class-level macro (``atomselect macro <NAME> "index ..."``).  For each
+    class-level macro (``atomselect macro mol_<NAME> "index ..."``).  For each
     instance (unique pair of ``molecule_name`` and ``molecule``) also writes
-    a per-instance macro (``<NAME>_<NNN>``), where ``<NNN>`` is the global
+    a per-instance macro (``mol_<NAME>_<NNN>``), where ``<NNN>`` is the global
     molecule index zero-padded to a uniform width.
+
+    The ``mol_`` prefix is load-bearing.  A constituent is usually named like
+    its residue (``STY``), and a VMD macro becomes a selection keyword, so a
+    bare ``STY`` macro makes ``resname STY`` unparseable for the rest of the
+    session.
 
     Atom indices are converted to VMD's 0-based ``index`` convention by
     subtracting 1 from the grx 1-based ``globalIdx``.
@@ -184,23 +193,26 @@ def write_macros_file(grx, macros_path):
         '# of atomselect macros so selections can be driven by chemical identity',
         '# rather than by building-block residue names:',
         '#',
-        '#   <NAME>            all atoms across every instance of constituent <NAME>',
-        '#   <NAME>_<NNN>      all atoms of one specific instance (global molecule index)',
+        '#   mol_<NAME>         all atoms across every instance of constituent <NAME>',
+        '#   mol_<NAME>_<NNN>   all atoms of one specific instance (global molecule index)',
+        '#',
+        '# The mol_ prefix keeps the macros from shadowing residue names: a macro',
+        '# named STY would make "resname STY" a syntax error.',
         '#',
         '# Example:',
-        '#   mol modselect 0 top GMA       ;# show all bis-GMA molecules',
-        '#   mol modselect 0 top DHT_125   ;# show one specific HTPB chain',
+        '#   mol modselect 0 top mol_GMA       ;# show all bis-GMA molecules',
+        '#   mol modselect 0 top mol_DHT_125   ;# show one specific HTPB chain',
         '',
         '# --- constituent classes ---',
     ]
     for cls, sub in df.groupby('molecule_name', sort=True):
-        lines.append(f'atomselect macro {cls} "index {_compress_to_ranges(sub["_vidx"].tolist())}"')
+        lines.append(f'atomselect macro {MACRO_PREFIX}{cls} "index {_compress_to_ranges(sub["_vidx"].tolist())}"')
 
     pad = max(3, len(str(int(df['molecule'].max()))))
     lines.append('')
     lines.append('# --- individual instances ---')
     for (cls, mol), sub in df.groupby(['molecule_name', 'molecule'], sort=True):
-        macro_name = f'{cls}_{int(mol):0{pad}d}'
+        macro_name = f'{MACRO_PREFIX}{cls}_{int(mol):0{pad}d}'
         lines.append(f'atomselect macro {macro_name} "index {_compress_to_ranges(sub["_vidx"].tolist())}"')
 
     with open(macros_path, 'w') as f:

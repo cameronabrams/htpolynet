@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Example tutorials 0 and 1: post-simulation results (density, Tg, free
+  volume), build timings and results-page figures from fresh builds on main,
+  with the pages' own postsim and analyze configurations.
 - Example tutorials 2-6: the run logs, molecule and bond counts, densification,
   cure-iteration and run-profile tables, and timings are re-recorded from
   full-size AM1-BCC builds of the current configurations (one V100 GPU plus 16 CPU
@@ -27,6 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `postsim`'s scatter plots (`rho_v_ns.png`, the tension and shear plots) had no
   y-axis label; a single plotted quantity now labels the y axis, with units for
   the `gmx energy` terms and pressures.
+- The VMD selection macros in `*.viz.macros.tcl` were named after constituents,
+  which are usually also residue names, and a VMD macro becomes a selection
+  keyword, so sourcing the file made `resname STY` (or `GMA`, `DGE`, ...) a
+  syntax error.  The macros are now `mol_<NAME>` and `mol_<NAME>_<NNN>`; update
+  selections that used the bare names.
+- `plots build` no longer draws a secondary `nbonds` axis for a build that
+  formed no bonds (example 0), where the flat line read as data.
 
 ## [2.20.0] - 2026-12-02
 

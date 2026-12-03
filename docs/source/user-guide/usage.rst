@@ -555,23 +555,23 @@ By design, the residue names in a cured system reflect the *building blocks* of 
 
 When a ``.grx`` is available alongside the ``.gro``, ``make-viz`` (and the end-of-build save step) additionally write ``<prefix>.viz.macros.tcl``, which defines two layers of VMD ``atomselect`` macros keyed on **constituent** identity rather than residue name:
 
-* ``<NAME>`` — all atoms across every instance of constituent ``<NAME>`` (e.g. ``GMA``, ``DHT``, ``THT``).
-* ``<NAME>_<NNN>`` — all atoms of one specific instance, where ``<NNN>`` is the global molecule index zero-padded to a uniform width.
+* ``mol_<NAME>`` — all atoms across every instance of constituent ``<NAME>`` (e.g. ``mol_GMA``, ``mol_DHT``, ``mol_THT``).
+* ``mol_<NAME>_<NNN>`` — all atoms of one specific instance, where ``<NNN>`` is the global molecule index zero-padded to a uniform width.
 
 The main ``.viz.tcl`` sources this file when it exists, so the macros are available immediately after ``vmd ... -e final.viz.tcl``.  Typical uses:
 
 .. code-block:: tcl
 
-  # show only the bis-GMA molecules (75 of them in example 2)
-  mol modselect 0 top GMA
+  # show only the bis-GMA molecules (600 of them in example 2)
+  mol modselect 0 top mol_GMA
 
   # isolate a single HTPB chain by global molecule index
-  mol modselect 0 top DHT_125
+  mol modselect 0 top mol_DHT_125
 
   # composable with the rest of VMD's selection language
-  mol modselect 0 top "THT and not hydrogen"
+  mol modselect 0 top "mol_THT and not hydrogen"
 
-The residue-level view is untouched — selections like ``resname TBO`` or ``resname IPD`` still work — the constituent macros are an *additive* layer.
+The residue-level view is untouched — selections like ``resname STY`` or ``resname IPD`` still work — the constituent macros are an *additive* layer.  That is why they carry the ``mol_`` prefix: a VMD macro becomes a selection keyword, so a macro named ``STY`` would make ``resname STY`` a syntax error.
 
 ``htpolynet piercings``
 !!!!!!!!!!!!!!!!!!!!!!!

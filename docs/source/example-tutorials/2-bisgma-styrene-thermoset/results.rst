@@ -24,9 +24,9 @@ the network in the cured snapshot below:
 
 .. code-block:: tcl
 
-   mol modselect 0 top GMA       ;# all 600 bis-GMA molecules
-   mol modselect 0 top STY       ;# all 1200 styrenes
-   mol modselect 0 top GMA_007   ;# one specific bis-GMA (global molecule index 7)
+   mol modselect 0 top mol_GMA       ;# all 600 bis-GMA molecules
+   mol modselect 0 top mol_STY       ;# all 1200 styrenes
+   mol modselect 0 top mol_GMA_007   ;# one specific bis-GMA (global molecule index 7)
 
 Plots from the build log
 ^^^^^^^^^^^^^^^^^^^^^^^^
