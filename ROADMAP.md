@@ -1749,6 +1749,28 @@ Coverage as of the last measurement: **38.8%** overall.
 
 ## Simulation defaults
 
+- **`ffv.dat` carries three wrong lines, and the tutorials tell readers to look
+  at it.**  Found by htpolynet-sweep running examples 0 and 1 on main
+  (2026-12-03).  `analyze`'s `freevolume` command writes `gmx freevolume`'s output
+  verbatim: (1) `Density rho: 973.20 +/- 30.70 nm^3` -- the unit is GROMACS's own
+  format string and is wrong, the number is kg/m^3; (2) `Number of molecules 1`
+  for a box of 1000 styrenes, because htpolynet's topology is one moleculetype,
+  so (3) `Average molar mass` and `Molecular volume Vm` are whole-box values
+  labeled per molecule.  The fractional free volume is a ratio and is right, and
+  the tutorials quote only it.  Fix options: post-process `ffv.dat` into a
+  corrected file (or annotate it), or document which lines to trust.  The molecule
+  count needs either a `-sel` per molecule or a count from the bond graph (the
+  union-find htpolynet-sweep used for the census tables).
+
+- **The example 1 Tg ladder is too short for its heating fit to settle.**  With
+  the tutorial's `Thi: 700`, `htpolynet plots post` warns that the heating
+  whole-curve Tg (390.2 K) moves +15.4 K when the top 50 K is removed; cooling
+  gives 396.8 K and both are marked quotable (htpolynet-sweep, 2026-12-03, run on
+  main).  The tutorial says the warning is expected.  Deciding whether to raise
+  the shipped ladder's top (a longer, slower postsim) is part of the open question
+  of what the tutorials claim about Tg.
+
+
 - **The density-convergence tolerance may be tight for example 6.**  In the
   v2.10.0 sweep, example 6 failed the gate for the first time in four sweeps:
   "sem 1.070 exceeds tolerance 1.000" after 6 extensions, with the last window

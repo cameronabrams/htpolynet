@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   iteration, which collides into an unreadable bar on a long cure (36 iterations
   on the full-size example 3).  Ticks are now thinned to steps of 1, 2, 5, 10, ...
   so that there are at most about 20.
+- `postsim`'s scatter plots (`rho_v_ns.png`, the tension and shear plots) had no
+  y-axis label; a single plotted quantity now labels the y axis, with units for
+  the `gmx energy` terms and pressures.
 
 ## [2.20.0] - 2026-12-02
 

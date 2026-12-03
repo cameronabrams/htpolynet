@@ -71,3 +71,26 @@ class TestIterationTicks(unittest.TestCase):
             t = _iteration_ticks(n)
             self.assertLessEqual(len(t), 20)
             self.assertEqual(t[0], 0)
+
+
+class TestScatterLabels(unittest.TestCase):
+    """postsim's scatter plots label the y axis, with units."""
+
+    def test_axis_labels(self):
+        from htpolynet.analysis.plot import _axis_label
+        self.assertEqual(_axis_label('Density'), 'Density (kg/m$^3$)')
+        self.assertEqual(_axis_label('Pres-XX-stress'), 'Pres-XX-stress (bar)')
+        self.assertEqual(_axis_label('Box-X-strain'), 'Box-X-strain')
+        self.assertEqual(_axis_label('time(ps)'), 'time(ps)')
+
+    def test_single_column_gets_ylabel(self):
+        import matplotlib.pyplot as plt
+        from unittest import mock
+        from htpolynet.analysis import plot
+        df = pd.DataFrame({'time(ps)': [0.0, 1.0], 'Density': [870.0, 880.0]})
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(plt, 'close') as close:
+            plot.scatter(df, 'time(ps)', ['Density'], os.path.join(d, 'rho.png'))
+            ax = close.call_args[0][0].axes[0]
+            self.assertEqual(ax.get_ylabel(), 'Density (kg/m$^3$)')
+            self.assertTrue(os.path.exists(os.path.join(d, 'rho.png')))

@@ -29,10 +29,19 @@ This produces ``proj-0/postsim/equilibrate/`` with the usual Gromacs outputs plu
 Density during equilibration
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. admonition:: Placeholder
-   :class: caution
+.. figure:: pics/postsim-equilibrate-rho.png
+   :width: 70%
+   :align: center
 
-   **TODO:** insert the ``rho_v_ns.png`` plot from ``proj-0/postsim/equilibrate/`` and report the mean equilibrated density (kg/m³ or g/cc) here.  Note whether the system has reached a stable density (i.e., the trace is flat over the second half of the trajectory).
+   Density during the 100 ps equilibration at 300 K.
+
+Over the second half of the trajectory the mean density is
+878.4 ± 4.4 kg/m³ (standard deviation; the standard error of the mean
+is 0.61 kg/m³, n = 51).  The trace is flat: the least-squares
+drift over that half is +1.7 kg/m³ across the 50 ps, well inside the
+scatter, so the liquid has reached a stable density.  The measured
+density of liquid styrene is about 906 kg/m³ at 20 °C, so GAFF with
+AM1-BCC charges comes out about 3 % low.
 
 Free volume
 ^^^^^^^^^^^
@@ -51,7 +60,9 @@ Then:
 
 The output lands in ``proj-0/analyze/freevolume/``.
 
-.. admonition:: Placeholder
-   :class: caution
-
-   **TODO:** report the fractional free volume (and standard error) from ``proj-0/analyze/freevolume/ffv.dat`` here.  For unpolymerized small-molecule liquids the FFV is typically in the 0.20–0.30 range; values much outside that suggest the equilibration was too short.
+The fractional free volume (FFV) of this run is 0.263 ± 0.002, inside
+the 0.20–0.30 range typical of unpolymerized small-molecule liquids;
+values much outside that range suggest the equilibration was too short.
+Quote only the FFV from ``ffv.dat``: its ``Number of molecules`` line
+reports 1 for the whole box, so the per-molecule mass and volume lines
+are whole-box values, and its density line carries the wrong units.

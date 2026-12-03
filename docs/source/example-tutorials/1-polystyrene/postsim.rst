@@ -73,10 +73,25 @@ This produces ``proj-0/postsim/{anneal,equilibrate,ladder-heat,ladder-cool}/`` w
 Density during annealing and equilibration
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. admonition:: Placeholder
-   :class: caution
+.. figure:: pics/postsim-anneal-rho.png
+   :width: 70%
+   :align: center
 
-   **TODO:** insert the ``rho_v_ns.png`` plots from ``proj-0/postsim/anneal/`` and ``proj-0/postsim/equilibrate/`` here.  Note whether the annealing has actually densified the system (it usually fails to in builds this short) and whether the post-anneal equilibration trace is flat over the second half.
+   Density during the two 300–600 K annealing cycles.
+
+.. figure:: pics/postsim-equilibrate-rho.png
+   :width: 70%
+   :align: center
+
+   Density during the 100 ps post-anneal equilibration at 300 K.
+
+The annealing did not densify the system, as is usual for builds this
+short: the anneal starts at 974.7 kg/m³ and ends at 960.7 kg/m³, 14 kg/m³
+lower after two 300–600 K cycles.  The post-anneal equilibration recovers
+that and a little more, rising from 960.7 to 978.5 kg/m³ over the stage.
+Over its second half the mean is 976.0 ± 4.1 kg/m³ (standard deviation),
+flat enough to quote but still creeping: the drift across that half is
++3.9 kg/m³.
 
 Glass-transition temperature
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -93,10 +108,32 @@ column, not its number, to tell heating from cooling), and ``tg.csv``,
 one row per ladder with its *T*:sub:`g`, the between-build spread, and
 the glassy and rubbery slopes.
 
-.. admonition:: Placeholder
-   :class: caution
+.. figure:: pics/tg.png
+   :width: 70%
+   :align: center
 
-   **TODO:** insert ``tg.png`` and report the heating and cooling T\ :sub:`g` values from the console output here.  In simulations this short, expect significant heating/cooling hysteresis — comment on what production-length runs would be needed to get a converged estimate.
+   Density against temperature for the cooling and heating ladders, with
+   the fitted *T*:sub:`g`.
+
+The cooling ladder (−0.05 K/ps) gives *T*:sub:`g` = 396.8 K and the
+heating ladder (+0.05 K/ps) gives 390.2 K; ``tg.csv`` marks both as
+quotable.  They differ by 6.6 K, and heating sits below cooling.  The
+experimental *T*:sub:`g` of high-molecular-weight polystyrene is about
+373 K (100 °C).  Simulated cooling rates are many orders of magnitude
+faster than experimental ones, which raises a simulated *T*:sub:`g`.
+
+Running ``plots post`` on this ladder prints the following warning,
+which you will see on your own console:
+
+.. code-block:: text
+
+    WARNING> the heating whole-curve hyperbola Tg moves +15.4 K when the top 50 K
+    of the ladder is removed, more than 5.0 K, the larger of its error bar and one
+    rung: the ladder is not tall enough for this Tg to have settled, so raise its top
+
+It means that with ``Thi: 700`` the heating fit has not settled: the
+rubbery branch above the transition is not long enough to pin it down.
+The fix is to raise ``Thi``, at the cost of a longer ladder.
 
 Free volume
 ^^^^^^^^^^^
@@ -113,7 +150,10 @@ Then:
 
     $ htpolynet analyze -cfg fv.yaml -proj proj-0
 
-.. admonition:: Placeholder
-   :class: caution
-
-   **TODO:** report the fractional free volume (and standard error) from ``proj-0/analyze/freevolume/ffv.dat`` here.  Glassy polystyrene at 300 K typically has FFV in the 0.15–0.20 range.
+The fractional free volume (FFV) of this run is 0.223 ± 0.002.  That is
+above the 0.15–0.20 typical of glassy polystyrene at 300 K, which is
+plausible for this build: its 300 K density of 976 kg/m³ is well below
+the roughly 1050 kg/m³ of real polystyrene at 300 K, the chains grown
+from 1000 styrenes are short, and the equilibration lasted only 100 ps.
+All three push the free volume up.  Quote only the FFV from ``ffv.dat``;
+its molecule count and density units are wrong.

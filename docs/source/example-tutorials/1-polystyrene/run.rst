@@ -34,7 +34,8 @@ same as in :ref:`example 0 <liquid_styrene_run>`; the new ones are
 
 3. **densification.**  Minimization → 10 ps NVT @ 300 K → 200 ps NPT
    @ 300 K, 10 bar, the NPT stage repeating until the density settles
-   (one extra segment on a 24-core run; ~4 minutes in total).
+   (one extra segment; just under 4 minutes on the workstation
+   described below).
 
 4. **precure.**  Pre-equilibration, two 300/600 K annealing cycles,
    post-equilibration.
@@ -60,6 +61,10 @@ same as in :ref:`example 0 <liquid_styrene_run>`; the new ones are
    ``final.tpx``, ``final.grx``, the VMD-friendly
    ``final.viz.psf`` / ``final.viz.tcl`` pair, ``summary.yaml`` and
    ``seed.txt`` into ``proj-N/systems/final-results/``.
+
+On a workstation with an NVIDIA RTX A400 GPU and GROMACS 2025.4, running
+the current ``htpolynet``, the whole build, from monomer setup through
+the final write, took 43 min 1 s.
 
 Directory layout produced
 ^^^^^^^^^^^^^^^^^^^^^^^^^

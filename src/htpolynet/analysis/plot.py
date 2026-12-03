@@ -45,6 +45,24 @@ def _get_cmap(name):
 # prevents "RuntimeError: main thread is not in main loop" tk bug
 plt.switch_backend('agg')
 
+#: units of the gmx energy terms postsim plots, for axis labels
+_ENERGY_UNITS = {'Density': 'kg/m$^3$', 'Temperature': 'K', 'Volume': 'nm$^3$',
+                 'Box-X': 'nm', 'Box-Y': 'nm', 'Box-Z': 'nm'}
+
+
+def _axis_label(name):
+    """Returns an axis label for a dataframe column, with units when they are known.
+
+    ``gmx energy`` columns arrive bare (``Density``), pressures and stresses are in
+    bar, strains are dimensionless, and ``time(ps)`` already carries its unit.
+    """
+    if name in _ENERGY_UNITS:
+        return f'{name} ({_ENERGY_UNITS[name]})'
+    if name.startswith('Pres-'):
+        return f'{name} (bar)'
+    return name
+
+
 def scatter(df,xcolumn,columns=[],outfile='plot.png',**kwargs):
     """Generic scatter plot generator.
 
@@ -60,10 +78,13 @@ def scatter(df,xcolumn,columns=[],outfile='plot.png',**kwargs):
     yunits=kwargs.get('yunits',None)
     cmap=_get_cmap(cmapname)
     fig,ax=plt.subplots(1,1,figsize=size)
-    ax.set_xlabel(xcolumn)
+    ax.set_xlabel(_axis_label(xcolumn))
+    if len(columns) == 1:
+        ax.set_ylabel(_axis_label(columns[0]))
     for n in columns:
         ax.scatter(df[xcolumn],df[n],label=n)
-    plt.legend()
+    if len(columns) > 1:
+        plt.legend()
     plt.savefig(outfile)
     plt.close(fig)
     logging.disable(logging.NOTSET)
