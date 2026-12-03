@@ -18,8 +18,10 @@ initial liquid is drawn from a racemic pool of 16 diastereomers.
    doubles the box side, 8 times the monomers of the earlier one.  The log excerpts, counts
    and timings on the :ref:`run page <bgs_run>` are from a build at the new size, which took
    about 3 hours on one V100 GPU plus 16 CPU cores of a node on Drexel's Picotte cluster; a
-   laptop will be much slower.  The figures on the results page are still from the earlier,
-   smaller build until they are re-recorded.
+   laptop will be much slower.  The cure-progress plot, the cured-network snapshot and the
+   residue census on the results page are from that build too.  Still from the earlier,
+   smaller build, until re-recorded: the densification-density plot, the build-traces plot,
+   and the crosslink-detail and pre-cure-liquid snapshots.
 
 .. toctree::
    :maxdepth: 2

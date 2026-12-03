@@ -18,24 +18,28 @@ Diagnostic-log plots:
 
 .. figure:: pics/densification-density.png
 
-   Density vs. time during densification.  The 25 NPT repeats at
-   600 K / 10 bar progressively compact the system from
-   ``initial_density: 30 kg/m³`` into a near-melt density around
-   0.9 g/cm³.  The staircase shape is one step per repeat; the
-   slope flattens as the chains finish interpenetrating.
+   Density vs. time during densification, from the earlier, smaller
+   build of this example (not yet re-recorded at the current size).
+   The NPT repeats at 600 K / 10 bar progressively compact the system
+   from its low initial density.  The staircase shape is one step per
+   repeat; the slope flattens as the chains finish interpenetrating.
 
 .. figure:: pics/cure_info.png
 
-   Left: cure conversion vs. wall-clock.  Right: cure iteration
-   index vs. wall-clock.  Notice how the rightmost portion of the
-   left plot rises slowly — half the wall time is spent on the
-   final ~10 % conversion.  This is the cure-tail effect; the
-   late-iteration ``cure_drag`` steps dominate as remaining
-   hydroxyl / isocyanate pairs become scarce.
+   Left: cure conversion vs. cure runtime.  Middle: cure runtime vs.
+   cure iteration.  Right: conversion vs. cure iteration.  The cure
+   took 22 iterations and 20.6 hours of runtime to reach conversion
+   0.950.  Notice how the rightmost portion of the left plot rises
+   slowly — conversion reaches 0.844 after 10.2 hours, and the final
+   ~10 % takes the other 10.5.  This is the cure-tail effect; the
+   late-iteration ``cure_drag`` steps dominate as remaining hydroxyl /
+   isocyanate pairs become scarce.
 
 .. figure:: pics/reaction_network.png
 
-   The final bond network.  Each IPD node connects to two HTPB
+   The final bond network, from the earlier, smaller build of this
+   example (not yet re-recorded at the current size).  Each IPD node
+   connects to two HTPB
    chain-end ``TBO`` residues; HTPB chains are the long backbones
    of OB + TB + TBO nodes.
 
@@ -49,68 +53,86 @@ For end-to-end traces:
 
    Top: temperature vs. time (cumulative bond count overlaid).
    Middle: density vs. time.  Bottom: potential energy vs. time.
-   The visible "shelves" in the density trace correspond to the 25
-   densification repeats; the postcure anneal segments dominate
-   the right edge.
+   From the earlier, smaller build of this example (not yet
+   re-recorded at the current size).  The visible "shelves" in the
+   density trace correspond to the densification repeats; the
+   postcure anneal segments dominate the right edge.
 
 Before and after
 ^^^^^^^^^^^^^^^^
 
 Snapshots of one complete urethane crosslink site (one IPDI tethered
 to two HTPB chain ends) alongside the densified liquid and the cured
-network.  Atoms are colored CPK by element — carbon grey, nitrogen
-blue, oxygen red — so the colors in the detail panel transfer
-directly to the bulk views.  In the bulk panels the polybutadiene
-backbone (``TB`` residues) is hidden — ex 5's crosslink density is
-so low that drawing the matrix swamps the urethane sites visually —
-and only the IPDI crosslinkers (``IPD``) and HTPB chain end-groups
-(``TBO``) are rendered, in thick CPK Licorice:
+network.  The detail and densified-liquid panels are from the
+earlier, smaller build of this example: atoms are colored CPK by
+element — carbon grey, nitrogen blue, oxygen red — and in the liquid
+panel the polybutadiene backbone (``TB`` residues) is hidden, so only
+the IPDI crosslinkers (``IPD``) and HTPB chain end-groups (``TBO``)
+are rendered, in thick CPK Licorice.  The cured-network panel is from
+the current full-size build, drawn with the VMD scripts ``htpolynet``
+writes to ``final-results/``:
 
 .. list-table::
 
     * - .. figure:: pics/htpb-ipdi-detail.png
 
            One complete crosslink: one IPDI bonded to two HTPB chain
-           ends via urethane bonds.
+           ends via urethane bonds (earlier, smaller build).
 
       - .. figure:: pics/htpb-ipdi-liq.png
 
            System before cure: densified liquid of HTPB chains and
-           free IPDs.
+           free IPDs (earlier, smaller build).
 
       - .. figure:: pics/htpb-ipdi-cured.png
 
-           System after cure: IPDs bridge HTPB chain ends via
-           urethane bonds, forming a sparse 3D network.
+           System after cure (current build, 111450 atoms), colored
+           by residue name; display bonds longer than 3 Å, which
+           cross the periodic boundary, are hidden.  IPDs bridge HTPB
+           chain ends via urethane bonds, forming a sparse 3D network.
 
 Residue census
 ^^^^^^^^^^^^^^
 
-On the representative run logged above (95 % cure, 238 / 250
-urethane bonds):
+Measured on the full-size build whose logs appear on the :ref:`run page <htpb_run>` (95 % cure, 475 / 500 urethane bonds): 111450 atoms in 10450 residues, 111725 bonds in the final topology.
 
 .. list-table::
    :header-rows: 1
-   :widths: 30 30 40
+   :widths: 20 20 20 40
 
    * - Residue
+     - Residues
      - Atom count
-     - Source
+     - Atoms per residue (mean)
    * - ``IPD``
-     - 4512
-     - 125 IPD × ~36 atoms (after cure-stage H losses).
-   * - ``TB``
-     - 47950
-     - Repeat units in DHT and THT chains.
-   * - ``TBO``
-     - 2762
-     - Chain end-caps (the hydroxyl-bearing terminators).
+     - 250
+     - 9025
+     - 36.1
    * - ``OB``
+     - 100
+     - 1000
+     - 10.00
+   * - ``TB``
+     - 9600
+     - 95900
+     - 9.99
+   * - ``TBO``
      - 500
-     - Chain initiators (one per DHT / THT chain).
+     - 5525
+     - 11.05
    * - **Total**
-     - **55,724**
-     - 50 DHT + 50 THT + 125 IPD = 225 monomers, ~56k atoms.
+     - **10450**
+     - **111450**
+     -
+
+The system was packed as **450 molecules**.  After the cure the bond graph has **9 connected components**: a single gel of 109498 atoms (98.2 % of the system), plus 8 unattached fragments of 862 atoms or fewer.
+
+.. note::
+
+   ``final.grx``'s ``molecule`` column is the index of the molecule each
+   atom was *packed* as, not what the cure produced -- for this build it
+   reads 450.  The component count above comes from the bond graph in
+   ``final.top``, which is what percolation should be quoted from.
 
 Profile interpretation
 ^^^^^^^^^^^^^^^^^^^^^^

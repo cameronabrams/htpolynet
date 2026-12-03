@@ -12,9 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example tutorials 2-6: the run logs, molecule and bond counts, densification,
   cure-iteration and run-profile tables, and timings are re-recorded from
   full-size AM1-BCC builds of the current configurations (one V100 GPU plus 16 CPU
-  cores per build; 3 to 25 hours each).  Figures, the residue census tables and
-  the post-simulation results are still from the earlier, smaller builds, and each
-  example's index page says so.
+  cores per build; 3 to 25 hours each), as are each results page's cure-progress
+  plot, final-network render and residue census, which now also gives the gel
+  fraction.  The remaining figures (densification and build traces, reaction
+  networks, close-ups) and the post-simulation results are still from the earlier,
+  smaller builds, and each example's index page says which.
+
+### Fixed
+
+- `plots diag`: the two cure-iteration axes of `cure_info.png` labeled every
+  iteration, which collides into an unreadable bar on a long cure (36 iterations
+  on the full-size example 3).  Ticks are now thinned to steps of 1, 2, 5, 10, ...
+  so that there are at most about 20.
 
 ## [2.20.0] - 2026-12-02
 

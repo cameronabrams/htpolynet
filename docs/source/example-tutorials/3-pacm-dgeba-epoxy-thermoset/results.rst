@@ -22,18 +22,24 @@ Diagnostic-log plots:
 
 .. figure:: pics/densification-density.png
 
-   Density vs. time during the densification of the DGEBA/PACM liquid.
-   With ``initial_density: 300 kg/m³`` and a single 300 ps NPT segment,
-   the system reaches roughly ambient polymer density on the first
-   pass.
+   Density vs. time during the densification of the DGEBA/PACM liquid,
+   from the earlier, smaller build of this system.  Starting from
+   ``initial_density: 300 kg/m³``, the liquid reaches roughly ambient
+   polymer density during the first NPT segment.  (In the full-size
+   build on the :ref:`run page <pde_run>`, the ``converge`` block
+   extended that segment four times before the density settled.)
 
 .. figure:: pics/cure_info.png
 
-   Left: cure conversion vs. wall-clock.  Right: cure iteration index
-   vs. wall-clock.  The shape is typical: ~80 % conversion in the
-   first half of the cure wall time, the remaining 20 % takes a
-   comparable amount of wall time because the late iterations find
-   only a handful of bonds each.
+   Cure progress in the full-size build on the :ref:`run page <pde_run>`.
+   Left: conversion vs. cure runtime.  Middle: cure runtime vs.
+   iteration.  Right: conversion vs. iteration.  Half of the 3200
+   possible bonds form in the first 4 iterations (1.4 h); conversion
+   passes 0.80 at iteration 16, 4.2 h in, and the last 0.15 to the
+   0.95 target takes the remaining 20 iterations and 7.6 h, for 11.7 h
+   in all.  The runtime curve steepens from iteration 30 on, where the
+   bond search has to grow to 1.0 nm and beyond and each iteration
+   takes 27–38 min instead of about 12.
 
 For end-to-end traces from ``edr`` files:
 
@@ -45,20 +51,25 @@ For end-to-end traces from ``edr`` files:
 
    Top: temperature vs. time across the full build (with cumulative
    bond count overlaid).  Middle: density vs. time.  Bottom: potential
-   energy vs. time.
+   energy vs. time.  From the earlier, smaller build of this system;
+   its times and bond counts do not describe the current configuration.
 
 Before and after
 ^^^^^^^^^^^^^^^^
 
 Snapshots of one complete crosslink site (one PACM bonded to four
 DGEBAs at all four amine slots) alongside the initial liquid and
-the cured network.  Atoms are colored CPK by element — carbon
-gray, nitrogen blue, oxygen red — so the colors in the detail
-panel transfer directly to the bulk views.  In the bulk panels the
+the cured network.  In the detail and before-cure panels atoms are
+colored CPK by element — carbon gray, nitrogen blue, oxygen red — so
+the colors in the detail panel transfer directly to the bulk view.  In
+the before-cure panel the
 amine→epoxide chemistry atoms (PAC ``N1``/``N2``, DGE ``C1``/``C2``,
 hydroxyl carbons, and DGE oxygens) are drawn in thick CPK Licorice
 on a faded gray lines background, so the crosslink sites stand out
-from the DGEBA carrier mass:
+from the DGEBA carrier mass.  The detail and before-cure panels are
+from the earlier, smaller build; the after-cure panel is the full-size
+build from the :ref:`run page <pde_run>`, drawn differently (see its
+caption):
 
 .. list-table::
 
@@ -73,7 +84,44 @@ from the DGEBA carrier mass:
 
       - .. figure:: pics/dge-pac-cured.png
 
-           System after cure.
+           Full-size system after cure, colored by residue name
+           (DGEBA and PACM in different colors); bonds longer than
+           3 Å, which wrap across the periodic box, are hidden.
+
+Residue census
+^^^^^^^^^^^^^^
+
+Measured on the full-size build from the :ref:`run page <pde_run>`: 111200 atoms in 2400 residues, 116800 bonds in the final topology.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 20 20 40
+
+   * - Residue
+     - Residues
+     - Atom count
+     - Atoms per residue
+   * - ``DGE``
+     - 1600
+     - 81440
+     - 50
+   * - ``PAC``
+     - 800
+     - 29760
+     - 37
+   * - **Total**
+     - **2400**
+     - **111200**
+     -
+
+The system was packed as **2400 molecules**.  After the cure the bond graph has **8 connected components**: a single gel of 110857 atoms (99.7 % of the system), plus 7 unattached fragments of 49 atoms or fewer.
+
+.. note::
+
+   ``final.grx``'s ``molecule`` column is the index of the molecule each
+   atom was packed as, not what the cure produced; for this build it
+   reads 2400.  The component count above comes from the bond graph in
+   ``final.top``, which is what percolation should be quoted from.
 
 Profile
 ^^^^^^^

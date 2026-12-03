@@ -41,9 +41,11 @@ Two things set it apart from the earlier examples:
    360).  The build log excerpts, the ring-cure iteration table and the run profile on
    these pages are from a reference build at the new size, which took 24 h 35 min on
    one V100 GPU plus 16 CPU cores of a node on Drexel's Picotte cluster; a laptop will
-   be much slower.  The figures, the network table on the results page and the measured properties on the
-   postsim page are still from the earlier 360-monomer builds until they are
-   re-recorded.
+   be much slower.  The results page's cure-trace figure, network snapshot, network
+   table and residue census are from that build too.  Still from the earlier
+   360-monomer builds, until they are re-recorded: the densification-density and
+   reaction-network figures on the results page, and everything measured on the
+   postsim page (density, *T*:sub:`g`, modulus, free volume).
 
 .. toctree::
    :maxdepth: 2

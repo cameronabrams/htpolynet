@@ -38,10 +38,12 @@ demo.
 .. note::
 
    The configuration was enlarged in November 2026 for showcasing the analysis: it
-   has 5 times the monomers of the earlier one.  The logs, timings and iteration
-   counts on these pages are from a build at the new size.  The figures and the
-   residue census on the :ref:`results page <htpb_results>` are still from the
-   earlier, smaller build until they are re-recorded.
+   has 5 times the monomers of the earlier one.  The logs, timings, iteration
+   counts, residue census, cure-progress plot and cured-network snapshot on these
+   pages are from a build at the new size.  Still from the earlier, smaller build,
+   until they are re-recorded: on the :ref:`results page <htpb_results>`, the
+   densification-density plot, the reaction-network graph, the build-traces plot,
+   and the crosslink-detail and densified-liquid snapshots.
 
 .. toctree::
    :maxdepth: 2

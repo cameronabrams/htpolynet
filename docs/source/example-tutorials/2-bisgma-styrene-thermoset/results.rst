@@ -40,15 +40,22 @@ Diagnostic-log plots:
 .. figure:: pics/densification-density.png
 
    Density vs. time during the densification stage of the bisGMA/STY
-   liquid.  Each 100 ps NPT segment is colored
-   distinctly along the ``matplotlib`` ``plasma`` colormap.
+   liquid, from the earlier, smaller build (not the full-size build on
+   the run page).  Each 100 ps NPT segment is colored distinctly along
+   the ``matplotlib`` ``plasma`` colormap.
 
 .. figure:: pics/cure_info.png
 
-   Cure progress vs. wall time and per-iteration bond yield.  Roughly
-   75 % of the conversion is reached in the first 25 % of the cure
-   wall time — the long tail belongs to the late iterations that pick
-   up only a handful of bonds each.
+   Cure progress of the full-size build on the run page.  Left:
+   conversion vs. cure wall time.  Middle: cumulative cure wall time
+   vs. iteration.  Right: conversion vs. iteration.  The cure reached
+   0.950 in 18 iterations and 2.55 hours.  Iterations 1 and 2 alone
+   reach 0.506 in 0.34 hours, and 0.717 (three quarters of the final
+   conversion) is reached after iteration 4, at 0.60 hours, under a
+   quarter of the cure wall time.  The long tail belongs to the late
+   iterations: 12 through 18 add only 0.087 of conversion but take 1.25
+   hours, each slower than the iterations before them because the bond
+   search radius has to grow and new bonds are dragged in.
 
 For a full system-build trace from ``edr`` files:
 
@@ -61,9 +68,10 @@ trace; it takes a few minutes on a moderate-sized build.
 
 .. figure:: pics/buildtraces.png
 
-   Top: temperature vs. time for the 95 % cure of bisGMA/STY.  Middle:
-   density vs. time, overlaid with cumulative bond count.  Bottom:
-   potential energy vs. time.
+   Build traces from the earlier, smaller build (not the full-size
+   build on the run page).  Top: temperature vs. time through the cure
+   of bisGMA/STY.  Middle: density vs. time, overlaid with cumulative
+   bond count.  Bottom: potential energy vs. time.
 
 Before and after
 ^^^^^^^^^^^^^^^^
@@ -75,26 +83,70 @@ nitrogen blue, oxygen red — so the colors in the detail panel
 transfer directly to the bulk views.  In the bulk panels the
 ``C1``-``C2`` chain carbons of STY and HIE residues are drawn in
 thick CPK Licorice on a faded gray lines background, so the new
-chain bonds formed during cure stand out from the carrier mass:
+chain bonds formed during cure stand out from the carrier mass.  The
+detail and liquid panels are from the earlier, smaller build; the cured
+panel is the full-size build from the run page, rendered differently:
 
 .. list-table::
 
     * - .. figure:: pics/gma-sty-detail.png
 
            One complete crosslink: three styrenes bonded into a chain
-           segment via cure-formed ``C1``-``C2`` C-C bonds.
+           segment via cure-formed ``C1``-``C2`` C-C bonds (earlier,
+           smaller build).
 
       - .. figure:: pics/gma-sty-liq.png
 
            Liquid before cure.  Each monomer's intra-monomer ``C1``-``C2``
            single bond is in licorice; cure will convert most of these
-           into the network backbone.
+           into the network backbone (earlier, smaller build).
 
       - .. figure:: pics/gma-sty-cured.png
 
-           Cured system.  All ``C1``-``C2`` bonds (intra and inter)
-           are now in licorice; the new C-C inter-monomer bonds are
-           the cure crosslinks.
+           Cured network of the full-size build (1200 STY, 600 GMA,
+           0.950 conversion), rendered with the ``final.viz.tcl`` that
+           ``htpolynet`` writes, colored by residue name.  Display bonds
+           longer than 3 Å (bonds drawn across the periodic boundary)
+           are hidden.
+
+Residue census
+^^^^^^^^^^^^^^
+
+Measured on the bccsweep-20261116 rep-0 build: 63238 atoms in 3000 residues, 66118 bonds in the final topology.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 20 20 40
+
+   * - Residue
+     - Residues
+     - Atom count
+     - Atoms per residue
+   * - ``STY``
+     - 1200
+     - 19297
+     - 16
+   * - ``BPA``
+     - 600
+     - 18600
+     - 31
+   * - ``HIE``
+     - 1200
+     - 25341
+     - 21
+   * - **Total**
+     - **3000**
+     - **63238**
+     -
+
+The system was packed as **1800 molecules**.  After the cure the bond graph has **2 connected components**: a single gel of 63222 atoms (100.0 % of the system), plus 1 unattached fragment of 16 atoms or fewer.
+
+.. note::
+
+   ``final.grx``'s ``molecule`` column is the index of the molecule each
+   atom was PACKED as, not what the cure produced -- for this build it
+   reads 1800.  The component count above comes from the bond graph in
+   ``final.top``, which is what percolation should be quoted from.
 
 Profile
 ^^^^^^^

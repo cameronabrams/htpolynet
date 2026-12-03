@@ -54,3 +54,20 @@ class TestPlotsDiag(unittest.TestCase):
     def test_a_log_with_no_cure_says_so(self):
         with self.assertRaisesRegex(ValueError, 'no CURE or ring-cure progress lines'):
             self.parse('2026-05-29 04:26:48,821 htpolynet.core.runtime INFO> nothing here\n')
+
+
+class TestIterationTicks(unittest.TestCase):
+    """A long cure's iteration axis is thinned, a short one's is not."""
+
+    def test_short_cure_labels_every_iteration(self):
+        from htpolynet.analysis.plot import _iteration_ticks
+        self.assertEqual(_iteration_ticks(18), list(range(19)))
+
+    def test_long_cure_is_thinned(self):
+        from htpolynet.analysis.plot import _iteration_ticks
+        self.assertEqual(_iteration_ticks(36), list(range(0, 37, 2)))
+        self.assertEqual(_iteration_ticks(150), list(range(0, 151, 10)))
+        for n in (1, 19, 20, 21, 40, 99, 1000):
+            t = _iteration_ticks(n)
+            self.assertLessEqual(len(t), 20)
+            self.assertEqual(t[0], 0)

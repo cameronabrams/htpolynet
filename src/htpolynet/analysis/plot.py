@@ -488,6 +488,28 @@ def _parse_data(dat,l,idx_dict):
         conv,s=v
         dat[k].append(conv(tok[s]))
 
+def _iteration_ticks(niter, maxticks=20):
+    """Returns cure-iteration tick positions, at most about maxticks of them.
+
+    Every iteration gets a tick only on a short cure; a long one (a 36-iteration
+    full-size example 3 build) is labeled every 2, 5, 10, ... iterations, since
+    one label per iteration collides into an unreadable bar.
+
+    Args:
+        niter (int): the last iteration
+        maxticks (int): the most ticks wanted, defaults to 20
+
+    Returns:
+        list: tick positions, starting at 0
+    """
+    # steps 1, 2, 5, 10, 20, 50, ...
+    step, k = 1, 1
+    while (niter // step) + 1 > maxticks:
+        step = (1, 2, 5)[k % 3] * 10 ** (k // 3)
+        k += 1
+    return list(range(0, niter + 1, step))
+
+
 def diagnostics_graphs(logfiles, filename, **kwargs):
     """Extracts selected data from the diagnostic output and generates plots.
 
@@ -557,12 +579,12 @@ def diagnostics_graphs(logfiles, filename, **kwargs):
     # (iteration 0), so row+1 put every iteration one place to the right
     niter = int(max(df[lf]['iter'].max() for lf in logfiles))
     ax[1].set_xlim([0, niter])
-    ax[1].set_xticks(range(0, niter + 1))
+    ax[1].set_xticks(_iteration_ticks(niter))
     ax[2].set_xlabel('cure iteration')
     ax[2].set_ylabel('conversion')
     ax[2].set_ylim([0,1])
     ax[2].set_yticks(np.arange(0, 1.1, 0.1))
-    ax[2].set_xticks(range(0, niter + 1))
+    ax[2].set_xticks(_iteration_ticks(niter))
     ax[2].set_xlim([0, niter])
     if xmax == -1: # use autodetected xmax
         xmax = np.max([df[logfile]['elapsed'].max() for logfile in logfiles])

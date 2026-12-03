@@ -617,7 +617,10 @@ Coverage as of the last measurement: **38.8%** overall.
   time: the in-process part scales much worse than linearly.  Not profiled yet: run a ring cure under `cProfile` (or py-spy) at
   2880 BDC for two or three iterations and find the hot loop -- candidates are the
   ring candidate search, template-parameter transfer ("37233 atoms took template
-  parameters" in iteration 1) and per-iteration topology rebuilds.  Example 2-5's
+  parameters" in iteration 1) and per-iteration topology rebuilds.  A clue: iteration
+  1 alone (603 rings) took 6.6 h, and later iterations forming tens of rings took
+  far less, so the cost tracks the number of rings formed per iteration, not the
+  box size.  Example 2-5's
   pairwise CURE builds spend 59-88% of wall in mdrun, so this looks specific to the
   ring cure.
 

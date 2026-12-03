@@ -18,25 +18,28 @@ Diagnostic-log plots:
 
 .. figure:: pics/densification-density.png
 
-   Density vs. time during densification of the DFA/FDE liquid.
-   With ``initial_density: 300 kg/m³`` and a single 300 ps NPT
-   segment the system reaches roughly 1.05 g/cm³ on the first
-   pass — comparable to the DGEBA/PACM system, since the
-   furan + cyclohexyl backbones pack at similar density.
+   Density vs. time during densification of the DFA/FDE liquid,
+   starting from ``initial_density: 300 kg/m³``.  This figure is from
+   the earlier, smaller build; the current build's densification
+   (four extensions, settling at 1126.7 kg/m³) is logged on the
+   :ref:`run page <dfe_run>`.
 
 .. figure:: pics/cure_info.png
 
-   Left: cure conversion vs. wall-clock.  Right: cure iteration
-   index vs. wall-clock.  Converges in 15 iterations to 95 %
-   conversion plus a capping iteration that re-forms 20
-   unreacted oxirane rings (see the run page).  The shape is
-   typical of the DGEBA/PACM-style stepwise amine cure — long
-   tail driven by the secondary-to-tertiary reaction having
-   ``probability: 0.5`` and the late-stage pairs being scarce.
+   Left: conversion vs. CURE runtime.  Middle: runtime vs. CURE
+   iteration.  Right: conversion vs. CURE iteration.  The cure reaches
+   its 0.950 target (3040 of 3200 bonds) in 29 iterations and 5.2
+   hours; capping then re-forms 160 unreacted oxirane rings (see the
+   :ref:`run page <dfe_run>`).  Iteration 1 alone takes conversion to
+   0.173 and the first 10 reach 0.796; the remaining 0.154 takes 19
+   more iterations.  The runtime curve steepens after
+   iteration 22, where the search radius starts growing and each
+   iteration adds a ``cure_drag`` stage.
 
 .. figure:: pics/reaction_network.png
 
-   The user-declared reaction set as a bipartite DAG.  Two
+   The user-declared reaction set as a bipartite DAG (drawn for the
+   earlier, smaller build; the reaction set is unchanged).  Two
    cure reactions (``Primary-to-secondary-amine`` and
    ``Secondary-to-tertiary-amine``) feed one intermediate
    (``DFA~N1-C1~FDE``) and one final crosslink product
@@ -55,65 +58,81 @@ For end-to-end traces:
 
    Top: temperature vs. time (cumulative bond count overlaid).
    Middle: density vs. time.  Bottom: potential energy vs.
-   time.  The first big temperature spike around 500 ps is the
-   precure anneal cycle; each subsequent narrow temperature
-   pulse with a paired density dip is one CURE iteration's
-   relax + equilibrate cascade.  Density rises monotonically
-   from ~0.3 g/cm³ at the end of densification to ~1.0 g/cm³
-   after postcure, with the trace stepping up at each iteration
-   boundary as new C-N bonds shrink the box.
+   time.  From the earlier, smaller build, so its times and
+   values do not describe the current one.  The first big
+   temperature spike is the precure anneal cycle; each subsequent
+   narrow temperature pulse with a paired density dip is one CURE
+   iteration's relax + equilibrate cascade, with the density
+   stepping up at each iteration boundary as new C-N bonds shrink
+   the box.
 
 Before and after
 ^^^^^^^^^^^^^^^^
 
 Snapshots of one complete crosslink site (one DFA bonded to its
 amine-side FDEs) alongside the densified liquid and the cured
-network.  Atoms are colored CPK by element — carbon gray, nitrogen
-blue, oxygen red — so the colors in the detail panel transfer
-directly to the bulk views.  In the bulk panels the amine→epoxide
-chemistry atoms (DFA ``N1``/``N2``, FDE ``C1``/``C2``, hydroxyl
-carbons, and FDE oxygens) are drawn in thick CPK Licorice on a
-faded gray lines background, so the crosslink sites stand out
-from the FDE carrier mass:
+network.  The first two panels are from the earlier, smaller build
+and are colored CPK by element (carbon gray, nitrogen blue, oxygen
+red), with the amine→epoxide chemistry atoms (DFA ``N1``/``N2``,
+FDE ``C1``/``C2``, hydroxyl carbons, and FDE oxygens) in thick
+Licorice on a faded gray lines background.  The third is the
+current, full-size build's final network, rendered with the
+``final.viz.tcl`` that ``htpolynet`` writes:
 
 .. list-table::
 
     * - .. figure:: pics/dfa-fde-detail.png
 
            One complete crosslink: one DFA bonded to FDEs at its
-           amine slots.
+           amine slots (earlier, smaller build).
 
       - .. figure:: pics/dfa-fde-liq.png
 
-           System before cure: densified liquid of FDE and DFA.
+           System before cure: densified liquid of FDE and DFA
+           (earlier, smaller build).
 
       - .. figure:: pics/dfa-fde-cured.png
 
-           System after cure + cap: amine-bridged network with
-           leftover oxiranes re-closed by the cap reaction.
+           System after cure + cap: the full-size network of 1600
+           FDE and 800 DFA, colored by residue name.  Display bonds
+           longer than 3 Å (those that wrap through the periodic
+           boundary) are hidden.
 
 Residue census
 ^^^^^^^^^^^^^^
 
-On the representative run logged below (95 % cure, 380 / 400
-C–N bonds, plus 20 cap-stage re-closures):
+Counted from ``final.top`` of the build recorded on the :ref:`run page <dfe_run>`: 71200 atoms
+in 2400 residues, 75200 bonds.
 
 .. list-table::
    :header-rows: 1
-   :widths: 30 30 40
+   :widths: 20 20 20 40
 
    * - Residue
+     - Residues
      - Atom count
-     - Source
+     - Atoms per residue
    * - ``FDE``
-     - 6380
-     - 200 FDE × ~32 atoms each, the diepoxide.
+     - 1600
+     - 51040
+     - 31
    * - ``DFA``
-     - 2520
-     - 100 DFA × ~25 atoms each, the diamine.
+     - 800
+     - 20160
+     - 25
    * - **Total**
-     - **8900**
-     - 100 DFA + 200 FDE = 300 monomers.
+     - **2400**
+     - **71200**
+     -
+
+The system was packed as 2400 molecules.  After the cure the bond graph
+has 14 connected components: a single gel of 70810 atoms (99.5 % of the
+system), plus 13 unattached fragments of 30 atoms or fewer.
+
+The component count comes from the bond graph in ``final.top``.  Do not
+read it from the ``molecule`` column of ``final.grx``: that is the index
+of the molecule each atom was packed as, so it still reads 2400 after
+the cure.
 
 Profile
 ^^^^^^^

@@ -30,9 +30,11 @@ examples works cleanly here too.
    doubles the box side, 8 times the monomers of the earlier one.  The recorded output,
    counts and run profile on these pages are from a build at the new size, which took
    about 5 hours 51 minutes on one V100 GPU plus 16 CPU cores of a cluster node
-   (Drexel's Picotte); expect a laptop to be much slower.  The figures and the residue
-   census on the :ref:`results page <dfe_results>` are still from the earlier, smaller
-   build.
+   (Drexel's Picotte); expect a laptop to be much slower.  So are the residue census,
+   the cure-progress plot and the cured-network snapshot on the
+   :ref:`results page <dfe_results>`.  Still from the earlier, smaller build: the
+   densification-density, reaction-network and build-trace figures, and the crosslink
+   detail and densified-liquid snapshots.
 
 .. toctree::
    :maxdepth: 2

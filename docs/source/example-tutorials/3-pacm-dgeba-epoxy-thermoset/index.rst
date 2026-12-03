@@ -27,11 +27,14 @@ amines.  Compared to :ref:`example 2 <bgs_tutorial>`, the new wrinkles are:
 
    The configuration was enlarged in November 2026 for showcasing the analysis: it
    doubles the box side, 8 times the monomers of the earlier one (1600 DGEBA and
-   800 PACM).  The logs, counts and timings on the :ref:`run page <pde_run>` are from a
-   build at the new size, which took 12 h 46 min on one cluster node (Drexel's Picotte)
-   with one V100 GPU and 16 CPU cores; a laptop will be much slower.  The figures on
-   the results page and the post-build output are still from the earlier, smaller
-   builds until they are re-recorded.
+   800 PACM).  The logs, counts and timings on the :ref:`run page <pde_run>`, and the
+   cure-progress plot, after-cure snapshot, residue census and profile on the
+   :ref:`results page <pde_results>`, are from a build at the new size, which took
+   12 h 46 min on one cluster node (Drexel's Picotte) with one V100 GPU and 16 CPU
+   cores; a laptop will be much slower.  Still from the earlier, smaller build: the
+   ``min_bonds_per_iteration`` comparison table on the run page; the densification and
+   build-trace plots and the crosslink-detail and before-cure snapshots on the results
+   page; and all recorded output and figures on the :ref:`post-build page <pde_postsim>`.
 
 .. toctree::
    :maxdepth: 2

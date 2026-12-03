@@ -102,8 +102,9 @@ Run it:
     $ htpolynet postsim -cfg postsim.yaml -ocfg 6-cyanate-ester.yaml -proj proj-0
 
 The numbers below come from the earlier 360-monomer GPU reference build (12600
-atoms) described on the :ref:`results page <badcy_results>`, run on the earlier
-300-600 K ladders, heating first.  Each of those ladders was 61 rungs of 100 ps, about 6 ns,
+atoms; htpolynet at commit ``6ca6406``), not the build on the
+:ref:`results page <badcy_results>`, run on the earlier 300-600 K ladders, heating
+first.  Each of those ladders was 61 rungs of 100 ps, about 6 ns,
 and the whole post-build sequence took 30 minutes on one V100.  The moduli come from a
 separate set of pulls on the same structure, described below.
 
