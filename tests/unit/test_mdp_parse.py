@@ -68,6 +68,20 @@ def test_lincs_warnings_are_counted_and_reported(tmp_path, caplog):
     assert '2 LINCS warning(s)' in caplog.text
 
 
+def test_lincs_warnings_are_counted_from_stderr(tmp_path, caplog):
+    # GROMACS 2025.4 writes LINCS WARNING to stderr only; the .log never has it
+    log = tmp_path / 'md.log'
+    log.write_text('Finished mdrun\n')
+    err = ('\nStep 10, time 0.02 (ps)  LINCS WARNING\nrelative constraint deviation after LINCS:\n'
+           'rms 0.1, max 0.5 (between atoms 1 and 2)\n'
+           '\nStep 11, time 0.022 (ps)  LINCS WARNING\n'
+           'Step 12, time 0.024 (ps)  LINCS WARNING\n')
+    with caplog.at_level(logging.WARNING, logger='htpolynet.external.gromacs'):
+        assert report_lincs_warnings(str(log), err) == 3
+        assert report_lincs_warnings(str(tmp_path / 'absent.log'), err) == 3
+    assert '3 LINCS warning(s)' in caplog.text
+
+
 def test_a_clean_or_missing_log_reports_nothing(tmp_path, caplog):
     log = tmp_path / 'md.log'
     log.write_text('Finished mdrun\n')
@@ -75,3 +89,15 @@ def test_a_clean_or_missing_log_reports_nothing(tmp_path, caplog):
         assert report_lincs_warnings(str(log)) == 0
         assert report_lincs_warnings(str(tmp_path / 'absent.log')) == 0
     assert caplog.text == ''
+
+
+def test_a_failed_command_hands_back_its_stderr():
+    # grompp_and_mdrun counts LINCS warnings from this when mdrun crashes
+    import subprocess
+    from htpolynet.external.command import run
+    try:
+        run("echo 'Step 1, time 0.002 (ps)  LINCS WARNING' >&2; exit 3")
+    except subprocess.SubprocessError as e:
+        assert 'LINCS WARNING' in e.stderr
+    else:
+        raise AssertionError('run() did not raise')

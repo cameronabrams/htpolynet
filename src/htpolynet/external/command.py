@@ -44,7 +44,8 @@ def run(command, ignore_codes=(), override=None, quiet=True):
 
     Raises:
         subprocess.SubprocessError: on non-zero return code (unless in ignore_codes),
-            or when the override needle is found in output
+            or when the override needle is found in output; the exception carries
+            the command's output as ``stdout`` and ``stderr`` attributes
     """
     if not quiet:
         logger.debug(command)
@@ -66,13 +67,17 @@ def run(command, ignore_codes=(), override=None, quiet=True):
     if rc != 0 and rc not in ignore_codes:
         logger.error(f'Returncode: {rc}')
         _log_output()
-        raise subprocess.SubprocessError(f'Command "{command}" failed with returncode {rc}')
+        exc = subprocess.SubprocessError(f'Command "{command}" failed with returncode {rc}')
+        exc.stdout, exc.stderr = out, err  # so a caller can still inspect what the command wrote
+        raise exc
 
     if override is not None:
         needle, msg = override
         if needle in out or needle in err:
             logger.error(f'Returncode: {rc}, but error detected: {msg}')
             _log_output()
-            raise subprocess.SubprocessError(f'Command "{command}" triggered override: {msg}')
+            exc = subprocess.SubprocessError(f'Command "{command}" triggered override: {msg}')
+            exc.stdout, exc.stderr = out, err
+            raise exc
 
     return out, err

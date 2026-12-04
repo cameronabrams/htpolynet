@@ -182,8 +182,8 @@ A short list of traps that are known rather than mysterious:
   a stale cache entry: a structure edit without a rename reuses the old
   parameterization.  ``--force-parameterization`` rebuilds.
 
-* **LINCS warnings in the log.**  After every mdrun, htpolynet counts the
-  ``LINCS WARNING`` lines in that run's ``.log`` and warns with the count.
+* **LINCS warnings.**  After every mdrun, htpolynet counts the
+  ``LINCS WARNING`` lines mdrun wrote to its stderr and warns with the count.
   The run is not failed for it, but its constraints did not hold
   everywhere, and a run that warned many times can finish with a distorted
   density.  Usual causes are a timestep too long for the temperature (hot

@@ -4,6 +4,7 @@ Author: Cameron F. Abrams <cfa22@drexel.edu>
 """
 import logging
 import os
+import subprocess
 
 from itertools import product
 
@@ -260,25 +261,27 @@ def stage_nsteps(stage, mdp_filename, default=None):
     return default
 
 
-def report_lincs_warnings(logfile):
-    """Warns when an mdrun log holds LINCS warnings; returns how many it holds.
+def report_lincs_warnings(logfile, stderr=''):
+    """Warns when an mdrun run issued LINCS warnings; returns how many it issued.
 
     A run that warns thousands of times can still finish and look successful, and
-    that degraded case is the one that quietly corrupts a density.  A fatal
-    ``Constraint error in algorithm Lincs`` already fails the run, but its earlier
-    warnings are counted here too, so the log says the constraints were failing
-    before the crash.
+    that degraded case is the one that quietly corrupts a density.  GROMACS writes
+    each ``LINCS WARNING`` to mdrun's stderr only; the ``.log`` gets the fatal
+    ``Constraint error in algorithm Lincs`` and nothing before it (checked on
+    GROMACS 2025.4).  So the count comes from the captured stderr.  The log is
+    counted too, which costs nothing and covers any GROMACS that writes there.
 
     Args:
         logfile (str): mdrun log file (``<deffnm>.log``); a missing file counts zero
+        stderr (str): mdrun's captured stderr, defaults to ''
 
     Returns:
-        int: number of LINCS warnings in the log
+        int: number of LINCS warnings found
     """
-    if not os.path.exists(logfile):
-        return 0
-    with open(logfile, 'r', errors='replace') as f:
-        n = sum(1 for line in f if 'LINCS WARNING' in line)
+    n = sum(1 for line in stderr.splitlines() if 'LINCS WARNING' in line)
+    if os.path.exists(logfile):
+        with open(logfile, 'r', errors='replace') as f:
+            n += sum(1 for line in f if 'LINCS WARNING' in line)
     if n:
         logger.warning(f'{logfile}: {n} LINCS warning(s); the constraints did not hold '
                        f'everywhere -- check the timestep and the temperature')
@@ -330,10 +333,15 @@ def grompp_and_mdrun(gro='',top='',out='',mdp='',boxSize=[],single_molecule=Fals
             logger.debug(f'mdrun_options specifies gpu_id={mdrun_options["gpu_id"]} but ' + '; '.join(unusable) + '; ignoring gpu_id')
             mdrun_options = {k: v for k, v in mdrun_options.items() if k != 'gpu_id'}
     mdrun = sw.mdrun_single_molecule if single_molecule else sw.mdrun
+    _merr = ''
     try:
-        run(f'{mdrun} ' + opts(deffnm=out, **mdrun_options), quiet=quiet, ignore_codes=ignore_codes)
+        _mout, _merr = run(f'{mdrun} ' + opts(deffnm=out, **mdrun_options), quiet=quiet, ignore_codes=ignore_codes)
+    except subprocess.SubprocessError as e:
+        # a crash is when the count matters most; run() hands back the stderr on the exception
+        _merr = getattr(e, 'stderr', '') or ''
+        raise
     finally:
-        report_lincs_warnings(f'{out}.log')
+        report_lincs_warnings(f'{out}.log', _merr)
     if not os.path.exists(f'{out}.gro'):
         logger.error(f'{mdrun} ended prematurely; {out}.gro not found.')
         raise Exception(f'{mdrun} ended prematurely; {out}.gro not found.')

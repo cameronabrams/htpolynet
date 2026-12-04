@@ -1935,7 +1935,8 @@ Coverage as of the last measurement: **38.8%** overall.
   `max(Tlo, Thi)` while `gen-temp` stays at the starting temperature is the fix.
 
 - **LINCS warnings are reported, not fatal.** `grompp_and_mdrun` now
-  counts `LINCS WARNING` lines in the mdrun log and logs a warning, so a run that
+  counts `LINCS WARNING` lines in mdrun's stderr (GROMACS does not write them to
+  the `.log`) and logs a warning, so a run that
   warned thousands of times and still finished no longer looks clean. It does not
   fail the stage. Whether some count should, or should trigger the retry path,
   needs a threshold from data: htpolynet-sweep fails a cell on any warning, which

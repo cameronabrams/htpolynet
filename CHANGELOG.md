@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The LINCS-warning count now sees the warnings.** It read mdrun's `.log`, but
+  GROMACS writes each `LINCS WARNING` only to stderr (the log gets just the fatal
+  `Constraint error`), so the count was always zero.  It now counts the stderr
+  htpolynet already captures, including when mdrun crashes: a failed command's
+  exception now carries its `stdout` and `stderr`.  Reported by htpolynet-sweep.
 - `plots diag`: the two cure-iteration axes of `cure_info.png` labeled every
   iteration, which collides into an unreadable bar on a long cure (36 iterations
   on the full-size example 3).  Ticks are now thinned to steps of 1, 2, 5, 10, ...
