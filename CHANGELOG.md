@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Example tutorial 6 (cyanate ester): a reaction-scheme figure of
+  cyclotrimerization on the reactions page, labeled with the reaction's atom keys.
+
 ### Changed
 
 - Example tutorials 0 and 1: post-simulation results (density, Tg, free

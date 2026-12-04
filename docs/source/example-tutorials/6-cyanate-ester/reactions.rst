@@ -35,6 +35,16 @@ each group bonds to the carbon of the next -- N1-C2, N2-C3, N3-C1 -- which close
 six-membered C\ :sub:`3`\ N\ :sub:`3` ring.  The keys ``N1`` ... ``C3`` on the left are
 labels local to the reaction; the ``atom:`` values are the monomer's atom names.
 
+.. figure:: pics/cyclotrimerization.png
+   :width: 100%
+   :alt: Three aryl cyanates, Ar-O-C#N, closing into a 1,3,5-triazine ring with three aryl-ether arms.
+
+   Cyclotrimerization, with the ring atoms labeled by the reaction's keys.  Each
+   reactant's atoms are shaded in one color, in the reactants and again in the product,
+   so the three unshaded ring bonds are the three bonds the reaction forms: N1-C2,
+   N2-C3 and N3-C1.  Each C≡N triple bond becomes a ring C=N bond.  "Ar" stands for
+   the rest of the BDC monomer, including its second, unreacted cyanate group.
+
 A few things to notice:
 
 * **Three reactants and three bonds that form a cycle among them.**  htpolynet

@@ -65,6 +65,9 @@ broke it:
 from the bundled configs by `uv run python docs/scripts/draw_monomers.py`.
 Rerun it whenever an example's `constituents` change; do not edit the PNGs by
 hand.
+The cyanate ester example's reaction scheme,
+`6-cyanate-ester/pics/cyclotrimerization.png`, comes the same way from
+`docs/scripts/draw_cyclotrimerization.py`.
 
 ## Releases
 
